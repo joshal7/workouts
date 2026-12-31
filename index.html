@@ -20,7 +20,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-180x180.png?v=35" />
   <link rel="apple-touch-icon" sizes="512x512" href="./apple-touch-icon.png?v=35" />
   <link rel="apple-touch-icon-precomposed" href="./apple-touch-icon.png?v=35" />
-  <link rel="stylesheet" href="./src/styles.css?v=35" />
+  <link rel="stylesheet" href="./src/styles.css?v=36" />
 </head>
 <body>
   <div class="app-shell">
@@ -400,6 +400,7 @@
             Calf Stretch Timer
           </button>
         </div>
+        <div id="savedTimersSettingsList" class="saved-timers-settings-list" aria-label="Saved Timers" hidden></div>
       </div>
     </div>
 
@@ -541,7 +542,7 @@
               <h3>Interval Sequence Steps</h3>
               <button id="resetStockTimerBtn" class="text-link-btn" type="button">Reset to Default Stock</button>
             </div>
-            <p class="settings-help">Add new times, or edit duration, color, and label for any interval step.</p>
+            <p class="settings-help">Add, edit, delete, or drag ⠿ to reorder interval steps.</p>
             <div class="add-interval-row">
               <input id="newIntervalLabelInput" type="text" placeholder="Exercise or label..." class="search-input add-interval-label" />
               <input id="newIntervalDurationInput" type="number" min="1" max="3600" value="30" class="timer-num-input" aria-label="New interval duration in seconds" />
@@ -560,6 +561,51 @@
             <div id="customIntervalStepsList" class="custom-interval-steps-list"></div>
           </div>
 
+          <div class="settings-block timer-save-block" id="timerSaveBlock">
+            <div class="exclusion-header-row">
+              <h3>Save Timer</h3>
+              <span id="timerSavedStatusBadge" class="timer-saved-badge" hidden>Saved</span>
+            </div>
+            <div class="segmented-control" role="tablist" aria-label="Save timer mode">
+              <button id="timerSaveModeExistingBtn" class="seg-btn active" type="button">Save to Existing</button>
+              <button id="timerSaveModeNewBtn" class="seg-btn" type="button">Save as New</button>
+            </div>
+
+            <div id="timerSaveExistingPanel" class="timer-save-panel">
+              <p id="timerSaveExistingDesc" class="settings-help">Save changes to the current timer.</p>
+              <div id="timerSaveExistingNameRow" class="timer-save-name-row" hidden>
+                <label for="timerExistingNameInput" class="settings-help">Timer Name:</label>
+                <input id="timerExistingNameInput" type="text" class="search-input" placeholder="Timer name..." maxlength="60" />
+              </div>
+              <label id="timerExistingPinRow" class="timer-save-checkbox-row" hidden>
+                <input id="timerExistingPinCheckbox" type="checkbox" checked />
+                <span id="timerExistingPinLabel">Show under Calf Stretch Timer in Settings</span>
+              </label>
+              <div class="timer-save-actions-row">
+                <button id="saveExistingTimerBtn" class="secondary-pill-btn timer-save-primary-btn" type="button">
+                  Save Changes
+                </button>
+                <button id="resetSavedTimerBtn" class="secondary-pill-btn timer-reset-btn" type="button">
+                  Reset to Default
+                </button>
+                <button id="deleteCurrentSavedTimerBtn" class="secondary-pill-btn timer-delete-btn" type="button" hidden>
+                  Delete
+                </button>
+              </div>
+            </div>
+
+            <div id="timerSaveNewPanel" class="timer-save-panel" hidden>
+              <input id="newSavedTimerNameInput" type="text" class="search-input" placeholder="New timer name (e.g., Morning Stretch)" maxlength="60" aria-label="New timer name" />
+              <label class="timer-save-checkbox-row">
+                <input id="newSavedTimerPinCheckbox" type="checkbox" checked />
+                <span id="newSavedTimerPinLabel">Save under Calf Stretch Timer in Settings</span>
+              </label>
+              <button id="saveNewTimerBtn" class="secondary-pill-btn timer-save-primary-btn full-width-link" type="button">
+                + Save New Timer
+              </button>
+            </div>
+          </div>
+
           <div class="sheet-footer-actions">
             <button id="applyTimerCustomizationBtn" class="primary-action-btn" type="button">
               Done &amp; Return to Timer
@@ -573,6 +619,6 @@
     <div id="toast" class="toast" hidden>Updated</div>
   </div>
 
-  <script type="module" src="./src/app.js?v=35"></script>
+  <script type="module" src="./src/app.js?v=36"></script>
 </body>
 </html>

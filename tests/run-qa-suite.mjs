@@ -69,6 +69,10 @@ import {
   buildCustomPresetTimerSequence,
   buildCalfStretchTimerSequence,
   CALF_STRETCH_CYCLE,
+  LOW_BACK_STRETCH,
+  refreshTimerStepLinks,
+  reorderTimerStepsList,
+  getTimerChipShortLabel,
   finalizeWithCountdown,
   getTimerSequenceSummary,
   getStepStartSoundType,
@@ -1808,47 +1812,61 @@ test('index.html, styles.css, app.js & qa-gallery.html satisfy Top Menu, Focus S
 });
 
 // ----------------------------------------------------------------------------
-// 17. SETTINGS EASTER EGG: 6-MINUTE CALF STRETCH TIMER
+// 17. SETTINGS EASTER EGG: 6.5-MINUTE CALF STRETCH & LOW BACK TIMER
 // ----------------------------------------------------------------------------
-console.log('\n17. Settings Easter Egg: 6-Minute Calf Stretch Timer');
+console.log('\n17. Settings Easter Egg: 6.5-Minute Calf Stretch & Low Back Timer');
 
-test('Calf Stretch Timer builds 3 passes (6 min = 360s, no 10s countdown) of gastrox/soleus stretches with yellow-green & blue-green colors and dings', () => {
+test('Calf Stretch Timer builds 13 x 30s (6:30 = 390s, no 10s countdown) with 3 purple Low Back stretches and no final two soleuses', () => {
   assert.equal(CALF_STRETCH_CYCLE.length, 4);
+  assert.equal(LOW_BACK_STRETCH.label, 'Low Back');
+  assert.equal(LOW_BACK_STRETCH.color, 'purple');
   const seq = buildCalfStretchTimerSequence();
-  // 12 stretch steps (4 stretches * 3 sets) = 12 steps, no countdown
-  assert.equal(seq.length, 12, `Expected 12 steps (12 x 30s stretches, no countdown), got ${seq.length}`);
+  assert.equal(seq.length, 13, `Expected 13 steps (13 x 30s stretches, no countdown), got ${seq.length}`);
 
   const totalStretchSeconds = seq.reduce((sum, s) => sum + s.duration, 0);
-  assert.equal(totalStretchSeconds, 360, 'Expected exactly 360 seconds (6 minutes) of calf stretching');
+  assert.equal(totalStretchSeconds, 390, 'Expected exactly 390 seconds (6.5 minutes) of stretching');
 
-  const expectedCycle = [
-    { label: 'Right calf, straight leg (gastrox)', color: 'yellow-green' },
-    { label: 'Left calf, straight leg (gastrox)', color: 'blue-green' },
-    { label: 'Right calf, bent leg (soleus)', color: 'yellow-green' },
-    { label: 'Left calf, bent leg (soleus)', color: 'blue-green' }
+  const expectedSequence = [
+    { label: 'Right calf, straight leg (gastrox)', shortLabel: 'R Gastrox', color: 'yellow-green' },
+    { label: 'Left calf, straight leg (gastrox)', shortLabel: 'L Gastrox', color: 'blue-green' },
+    { label: 'Right calf, bent leg (soleus)', shortLabel: 'R Soleus', color: 'yellow-green' },
+    { label: 'Left calf, bent leg (soleus)', shortLabel: 'L Soleus', color: 'blue-green' },
+    { label: 'Low Back', shortLabel: 'Low Back', color: 'purple' },
+    { label: 'Right calf, straight leg (gastrox)', shortLabel: 'R Gastrox', color: 'yellow-green' },
+    { label: 'Left calf, straight leg (gastrox)', shortLabel: 'L Gastrox', color: 'blue-green' },
+    { label: 'Right calf, bent leg (soleus)', shortLabel: 'R Soleus', color: 'yellow-green' },
+    { label: 'Left calf, bent leg (soleus)', shortLabel: 'L Soleus', color: 'blue-green' },
+    { label: 'Low Back', shortLabel: 'Low Back', color: 'purple' },
+    { label: 'Right calf, straight leg (gastrox)', shortLabel: 'R Gastrox', color: 'yellow-green' },
+    { label: 'Left calf, straight leg (gastrox)', shortLabel: 'L Gastrox', color: 'blue-green' },
+    { label: 'Low Back', shortLabel: 'Low Back', color: 'purple' }
   ];
 
-  for (let pass = 0; pass < 3; pass++) {
-    for (let i = 0; i < 4; i++) {
-      const step = seq[pass * 4 + i];
-      assert.equal(step.type, 'work');
-      assert.equal(step.duration, 30);
-      assert.equal(step.exerciseName, expectedCycle[i].label);
-      assert.equal(getTimerBottomLabel(step), expectedCycle[i].label);
-      assert.equal(step.color, expectedCycle[i].color);
-      assert.equal(getStepStartSoundType(step), 'work-start');
-    }
+  for (let i = 0; i < expectedSequence.length; i++) {
+    const step = seq[i];
+    assert.equal(step.type, 'work');
+    assert.equal(step.duration, 30);
+    assert.equal(step.exerciseName, expectedSequence[i].label);
+    assert.equal(step.shortLabel, expectedSequence[i].shortLabel);
+    assert.equal(getTimerBottomLabel(step), expectedSequence[i].label);
+    assert.equal(getTimerChipShortLabel(step), expectedSequence[i].shortLabel);
+    assert.equal(step.color, expectedSequence[i].color);
+    assert.equal(getStepStartSoundType(step), 'work-start');
   }
+  assert.equal(seq[12].nextExerciseName, 'Workout Complete!');
 
-  // Verify yellow-green and blue-green colors exist in TIMER_COLORS
+  // Verify yellow-green, blue-green, and purple colors exist in TIMER_COLORS
   assert.ok(TIMER_COLORS['yellow-green'], 'Missing yellow-green in TIMER_COLORS');
   assert.ok(TIMER_COLORS['blue-green'], 'Missing blue-green in TIMER_COLORS');
+  assert.ok(TIMER_COLORS['purple'], 'Missing purple in TIMER_COLORS');
 
   // Verify button placement in index.html right below View All 91 Exercise Diagrams
   const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
   const qaLinkPos = indexHtml.indexOf('View All 91 Exercise Diagrams');
   const calfBtnPos = indexHtml.indexOf('id="openCalfStretchTimerBtn"');
+  const savedListPos = indexHtml.indexOf('id="savedTimersSettingsList"');
   assert.ok(qaLinkPos > 0 && calfBtnPos > qaLinkPos, 'Calf Stretch Timer button must appear below View All 91 Exercise Diagrams in Settings');
+  assert.ok(savedListPos > calfBtnPos, 'Saved timers list must appear below Calf Stretch Timer button in Settings');
   assert.ok(indexHtml.includes('Calf Stretch Timer'));
 });
 
@@ -2909,6 +2927,91 @@ test('filterExercisesByMuscleAndQuery equipment pills, synonym queries, sorting 
       formatEquipmentSelectionSummary(prof.inputs),
       'Custom (Long Bands, Hip Bands, Bodyweight)'
     );
+  } finally {
+    delete globalThis.__testLocalStorage;
+  }
+});
+
+// ----------------------------------------------------------------------------
+// 26. SAVED CUSTOM TIMERS, OVERRIDES, CHIP SHORT LABELS & STEP REORDERING
+// ----------------------------------------------------------------------------
+console.log('\n26. Saved Custom Timers, Overrides, Chip Short Labels & Step Reordering');
+
+test('getTimerChipShortLabel respects edited names when shortLabel is cleared and honors customLabel on rest/countdown/transition', () => {
+  const stretch = { type: 'work', exerciseName: 'Right calf, bent leg (soleus)', shortLabel: 'R Soleus' };
+  assert.equal(getTimerChipShortLabel(stretch), 'R Soleus');
+  const renamed = { type: 'work', exerciseName: 'Low Back', customLabel: 'Low Back' };
+  assert.equal(getTimerChipShortLabel(renamed), 'Low Back');
+  const restDefault = { type: 'rest', exerciseName: 'Rest' };
+  assert.equal(getTimerChipShortLabel(restDefault), 'Rest');
+  const restRenamed = { type: 'rest', exerciseName: 'Shake Out', customLabel: 'Shake Out' };
+  assert.equal(getTimerChipShortLabel(restRenamed), 'Shake Out');
+  const cdRenamed = { type: 'countdown', exerciseName: 'Get Ready', customLabel: 'Get Ready' };
+  assert.equal(getTimerChipShortLabel(cdRenamed), 'Get Ready');
+  const longName = { type: 'work', exerciseName: 'Very Long Exercise Name Here' };
+  assert.equal(getTimerChipShortLabel(longName), 'Very Long Exer');
+});
+
+test('reorderTimerStepsList reorders steps cleanly, recalculates nextExerciseName, and optionally pins leading countdown', () => {
+  const calf = buildCalfStretchTimerSequence();
+  const movedUp = reorderTimerStepsList(calf, 4, 0);
+  assert.equal(movedUp[0].exerciseName, 'Low Back');
+  assert.equal(movedUp[0].index, 0);
+  assert.equal(movedUp[0].nextExerciseName, 'Right calf, straight leg (gastrox)');
+  assert.equal(movedUp[1].exerciseName, 'Right calf, straight leg (gastrox)');
+  assert.equal(movedUp.length, 13);
+
+  const movedDown = reorderTimerStepsList(calf, 0, 2);
+  assert.equal(movedDown[0].exerciseName, 'Left calf, straight leg (gastrox)');
+  assert.equal(movedDown[2].exerciseName, 'Right calf, straight leg (gastrox)');
+
+  const withCd = finalizeWithCountdown(calf.slice(0, 2), 10);
+  const pinnedAttempt = reorderTimerStepsList(withCd, 2, 0, { pinLeadingCountdown: true });
+  assert.equal(pinnedAttempt[0].type, 'countdown');
+  assert.equal(pinnedAttempt[1].exerciseName, 'Left calf, straight leg (gastrox)');
+  const pinnedFrom0 = reorderTimerStepsList(withCd, 0, 2, { pinLeadingCountdown: true });
+  assert.equal(pinnedFrom0[0].type, 'countdown');
+  assert.equal(pinnedFrom0[1].exerciseName, 'Right calf, straight leg (gastrox)');
+});
+
+test('DataService persists savedTimers (add/update/delete) and timerOverrides (set/get/clear) per profile', () => {
+  const storeMap = new Map();
+  globalThis.__testLocalStorage = {
+    getItem: k => (storeMap.has(k) ? storeMap.get(k) : null),
+    setItem: (k, v) => storeMap.set(k, String(v))
+  };
+  try {
+    const ds = new DataService().initFromObjects(rawSheet, rawEnrich);
+    ds.saveProfilesToStorage();
+
+    assert.deepEqual(ds.getSavedTimers(), []);
+    const created = ds.addSavedTimer({
+      name: 'Morning Mobility',
+      steps: [{ id: 's1', type: 'work', exerciseName: 'Low Back', duration: 45, color: 'purple' }],
+      hasCountdown: false,
+      showInSettings: true
+    });
+    assert.ok(created && created.id.startsWith('saved-'));
+    assert.equal(ds.getSavedTimers().length, 1);
+
+    ds.updateSavedTimer(created.id, { name: 'Evening Mobility', showInSettings: false });
+    ds.setTimerOverride('calf-stretch-timer', {
+      steps: [{ id: 'c1', type: 'work', exerciseName: 'Low Back', duration: 60, color: 'purple' }],
+      hasCountdown: false
+    });
+
+    // Reload into fresh DataService instance from localStorage
+    const ds2 = new DataService().initFromObjects(rawSheet, rawEnrich);
+    ds2.loadProfilesFromStorage();
+    assert.equal(ds2.getSavedTimers().length, 1);
+    assert.equal(ds2.getSavedTimers()[0].name, 'Evening Mobility');
+    assert.equal(ds2.getSavedTimers()[0].showInSettings, false);
+    assert.equal(ds2.getTimerOverride('calf-stretch-timer')?.steps[0].duration, 60);
+
+    assert.equal(ds2.clearTimerOverride('calf-stretch-timer'), true);
+    assert.equal(ds2.getTimerOverride('calf-stretch-timer'), null);
+    assert.equal(ds2.deleteSavedTimer(created.id), true);
+    assert.equal(ds2.getSavedTimers().length, 0);
   } finally {
     delete globalThis.__testLocalStorage;
   }

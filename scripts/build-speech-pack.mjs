@@ -4,7 +4,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { CALF_STRETCH_CYCLE, formatExerciseNameForSpeech } from '../src/engine/timerEngine.js';
+import {
+  CALF_STRETCH_CYCLE,
+  LOW_BACK_STRETCH,
+  formatExerciseNameForSpeech
+} from '../src/engine/timerEngine.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -276,7 +280,7 @@ function main() {
     const formatted = formatExerciseNameForSpeech(ex.name);
     if (formatted) baseNames.add(formatted);
   }
-  for (const item of CALF_STRETCH_CYCLE) {
+  for (const item of [...CALF_STRETCH_CYCLE, LOW_BACK_STRETCH]) {
     const formatted = formatExerciseNameForSpeech(item.label);
     if (formatted) baseNames.add(formatted);
   }

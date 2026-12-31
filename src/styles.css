@@ -1641,6 +1641,62 @@ html, body {
   border-color: #84cc16;
 }
 
+.saved-timers-settings-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.saved-timer-settings-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.saved-timer-open-btn {
+  background: #f5f3ff;
+  color: #4c1d95;
+  border-color: #c4b5fd;
+  max-width: calc(100% - 34px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-timer-open-btn:hover,
+.saved-timer-open-btn:active {
+  background: #ede9fe;
+  color: #3b0764;
+  border-color: #a78bfa;
+}
+
+.saved-timer-delete-icon-btn {
+  background: transparent;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.saved-timer-delete-icon-btn:hover,
+.saved-timer-delete-icon-btn.is-confirming {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
 /* Dismiss Warning Button on Overload Banner */
 .dismiss-warning-btn {
   background: transparent;
@@ -2224,7 +2280,7 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 220px;
+  max-height: 260px;
   overflow-y: auto;
 }
 
@@ -2271,11 +2327,81 @@ html, body {
   background: #ffffff;
   border: 1px solid var(--border-subtle);
   border-radius: 7px;
-  padding: 5px 8px;
+  padding: 5px 6px;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   font-size: 11.5px;
+  transition: background-color 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+}
+
+.interval-step-edit-row.is-dragging {
+  opacity: 0.5;
+  outline: 1.5px dashed #3b82f6;
+}
+
+.interval-step-edit-row.drag-over-step {
+  background: #eff6ff;
+  box-shadow: inset 0 2px 0 #2563eb, inset 0 -2px 0 #2563eb;
+}
+
+.interval-step-edit-row .timer-num-input {
+  width: 52px;
+  padding: 4px 3px;
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
+.interval-step-edit-row .timer-color-select {
+  padding: 4px 3px;
+  font-size: 11px;
+  max-width: 96px;
+  flex-shrink: 0;
+}
+
+.step-drag-handle {
+  font-size: 14px;
+  padding: 2px;
+  min-width: 18px;
+}
+
+.step-drag-handle.is-disabled {
+  opacity: 0.25;
+  cursor: default;
+  pointer-events: none;
+}
+
+.step-index-badge {
+  font-weight: 700;
+  min-width: 20px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.step-delete-btn {
+  flex-shrink: 0;
+  background: transparent;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  padding: 3px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.step-delete-btn:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+.step-delete-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
 }
 
 .interval-step-edit-label {
@@ -2286,6 +2412,93 @@ html, body {
   border-radius: 5px;
   padding: 4px 6px;
   font-size: 11.5px;
+}
+
+/* Timer Save Block */
+.timer-save-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.timer-saved-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.timer-save-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.timer-save-name-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.timer-save-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.timer-save-checkbox-row input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+.timer-save-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.timer-save-actions-row > button {
+  flex: 1;
+  min-width: 90px;
+}
+
+.timer-save-primary-btn {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #93c5fd;
+  font-weight: 700;
+}
+
+.timer-save-primary-btn:hover {
+  background: #dbeafe;
+  border-color: #60a5fa;
+}
+
+.timer-reset-btn {
+  background: #f8fafc;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+.timer-delete-btn {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+.timer-delete-btn.is-confirming {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #b91c1c;
 }
 
 /* Toast */

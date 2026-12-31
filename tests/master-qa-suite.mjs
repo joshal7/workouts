@@ -2995,15 +2995,82 @@ async function runBrowserCDPTests(wsUrl) {
           const step2FillBg = getComputedStyle(stageFill).backgroundColor;
           const dingedOnTransition = ts.soundLog.some(s => s.cueType === 'work-start' && s.stepIndex === 1);
 
-          // Step 3 & Step 4 labels/colors
+          // Step 3 & Step 4 & Step 5 (Low Back purple) & Step 13 labels/colors
           document.getElementById('timerNextStepBtn').click();
           const step3Label = bottomLabelEl.innerText.trim();
           const step3Class = stageCard.className;
           document.getElementById('timerNextStepBtn').click();
           const step4Label = bottomLabelEl.innerText.trim();
           const step4Class = stageCard.className;
+          document.getElementById('timerNextStepBtn').click();
+          const step5Label = bottomLabelEl.innerText.trim();
+          const step5Class = stageCard.className;
 
+          const allStepChips = Array.from(document.querySelectorAll('#timerSequenceTimeline .timer-seq-chip')).map(
+            c => c.querySelector('small')?.innerText.trim()
+          );
+
+          // Test Customizer: edit name clears old shortLabel, delete step 0, drag reorder, save existing, reset, save new under calf stretch, delete saved timer
+          document.getElementById('toggleTimerCustomizerBtn').click();
+          const step2Input = document.querySelector('#customIntervalStepsList [data-step-field="exerciseName"][data-step-index="2"]');
+          step2Input.value = 'Hip Flexor';
+          step2Input.dispatchEvent(new Event('change', { bubbles: true }));
+
+          // Delete first step (index 0)
+          document.querySelector('#customIntervalStepsList [data-action="delete-timer-step"][data-step-index="0"]').click();
+          const countAfterDeleteFirst = document.querySelectorAll('#customIntervalStepsList .interval-step-edit-row').length;
+
+          // Drag reorder row 0 onto row 2
+          const row0 = document.querySelector('#customIntervalStepsList .interval-step-edit-row[data-step-index="0"]');
+          const row2 = document.querySelector('#customIntervalStepsList .interval-step-edit-row[data-step-index="2"]');
+          const label0BeforeDrag = row0.querySelector('[data-step-field="exerciseName"]').value;
+          row0.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true }));
+          row2.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true }));
+          row2.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true }));
+          row0.dispatchEvent(new DragEvent('dragend', { bubbles: true, cancelable: true }));
+          const label2AfterDrag = document.querySelector('#customIntervalStepsList [data-step-field="exerciseName"][data-step-index="2"]').value;
+
+          // Return to execution view and check chip updated (no stale 'R Soleus')
+          document.getElementById('applyTimerCustomizationBtn').click();
+          const chipsAfterRename = Array.from(document.querySelectorAll('#timerSequenceTimeline .timer-seq-chip small')).map(
+            el => el.innerText.trim()
+          );
+
+          // Save to Existing, reopen Calf Stretch, verify persistence, then Reset to Default
+          document.getElementById('toggleTimerCustomizerBtn').click();
+          document.getElementById('saveExistingTimerBtn').click();
           document.getElementById('closeTimerModalBtn').click();
+          document.getElementById('settingsBtn').click();
+          document.getElementById('openCalfStretchTimerBtn').click();
+          const persistedCount = document.querySelectorAll('#timerSequenceTimeline .timer-seq-chip').length;
+
+          document.getElementById('toggleTimerCustomizerBtn').click();
+          document.getElementById('resetSavedTimerBtn').click();
+          const countAfterReset = document.querySelectorAll('#customIntervalStepsList .interval-step-edit-row').length;
+
+          // Save as New under Calf Stretch Timer in Settings
+          document.getElementById('timerSaveModeNewBtn').click();
+          const pinLabelFirst = document.getElementById('newSavedTimerPinLabel').innerText.trim();
+          const newNameInput = document.getElementById('newSavedTimerNameInput');
+          newNameInput.value = 'My Custom Stretch';
+          document.getElementById('saveNewTimerBtn').click();
+          const savedModalTitle = document.getElementById('timerModalTitle').innerText.trim();
+
+          // Check second Save as New label references 'My Custom Stretch'
+          document.getElementById('timerSaveModeNewBtn').click();
+          const pinLabelSecond = document.getElementById('newSavedTimerPinLabel').innerText.trim();
+          document.getElementById('closeTimerModalBtn').click();
+
+          // Verify saved timer button appears below Calf Stretch Timer in Settings, then delete via 2-tap confirm
+          document.getElementById('settingsBtn').click();
+          const savedBtns = Array.from(document.querySelectorAll('#savedTimersSettingsList [data-action="open-saved-timer"]'));
+          const savedBtnCount = savedBtns.length;
+          const savedBtnText = savedBtns[0]?.innerText.trim() || '';
+          const delSavedBtn = document.querySelector('#savedTimersSettingsList [data-action="delete-saved-timer"]');
+          delSavedBtn.click(); // 1st tap confirm
+          delSavedBtn.click(); // 2nd tap delete
+          const savedBtnCountAfterDelete = document.querySelectorAll('#savedTimersSettingsList [data-action="open-saved-timer"]').length;
+          document.querySelector('#settingsModal [data-close-modal]').click();
 
           // Verify opening the regular HIIT workout timer afterward still restores the workout timer cleanly
           document.querySelector('[data-action="open-round-timer"][data-round-index="0"]')?.click();
@@ -3032,16 +3099,36 @@ async function runBrowserCDPTests(wsUrl) {
             step3IsYellowGreen: step3Class.includes('timer-color-yellow-green'),
             step4Label,
             step4IsBlueGreen: step4Class.includes('timer-color-blue-green'),
+            step5Label,
+            step5IsPurple: step5Class.includes('timer-color-purple'),
+            allStepChips,
+            countAfterDeleteFirst,
+            dragMovedCorrectly: label0BeforeDrag === label2AfterDrag,
+            hasHipFlexorChip: chipsAfterRename.includes('Hip Flexor'),
+            staleSoleusCount: chipsAfterRename.filter(c => c === 'R Soleus').length,
+            persistedCount,
+            countAfterReset,
+            pinLabelFirst,
+            savedModalTitle,
+            pinLabelSecond,
+            savedBtnCount,
+            savedBtnText,
+            savedBtnCountAfterDelete,
             restoredWorkoutTitle
           };
         });
+        const expectedShortChips = [
+          'R Gastrox', 'L Gastrox', 'R Soleus', 'L Soleus', 'Low Back',
+          'R Gastrox', 'L Gastrox', 'R Soleus', 'L Soleus', 'Low Back',
+          'R Gastrox', 'L Gastrox', 'Low Back'
+        ];
         if (
           !calfStretchCheck.buttonBelowQaLink ||
           calfStretchCheck.buttonText !== 'Calf Stretch Timer' ||
           !calfStretchCheck.settingsClosed ||
           !calfStretchCheck.timerOpen ||
           calfStretchCheck.modalTitle !== 'Calf Stretch Timer' ||
-          calfStretchCheck.chipsCount !== 12 ||
+          calfStretchCheck.chipsCount !== 13 ||
           calfStretchCheck.step1Clock !== '00:30' ||
           calfStretchCheck.step1Label !== 'Right calf, straight leg (gastrox)' ||
           !calfStretchCheck.step1IsYellowGreen ||
@@ -3056,12 +3143,27 @@ async function runBrowserCDPTests(wsUrl) {
           !calfStretchCheck.step3IsYellowGreen ||
           calfStretchCheck.step4Label !== 'Left calf, bent leg (soleus)' ||
           !calfStretchCheck.step4IsBlueGreen ||
+          calfStretchCheck.step5Label !== 'Low Back' ||
+          !calfStretchCheck.step5IsPurple ||
+          JSON.stringify(calfStretchCheck.allStepChips) !== JSON.stringify(expectedShortChips) ||
+          calfStretchCheck.countAfterDeleteFirst !== 12 ||
+          !calfStretchCheck.dragMovedCorrectly ||
+          !calfStretchCheck.hasHipFlexorChip ||
+          calfStretchCheck.staleSoleusCount !== 1 ||
+          calfStretchCheck.persistedCount !== 12 ||
+          calfStretchCheck.countAfterReset !== 13 ||
+          !calfStretchCheck.pinLabelFirst.includes('Calf Stretch Timer') ||
+          calfStretchCheck.savedModalTitle !== 'My Custom Stretch' ||
+          !calfStretchCheck.pinLabelSecond.includes('My Custom Stretch') ||
+          calfStretchCheck.savedBtnCount !== 1 ||
+          calfStretchCheck.savedBtnText !== 'My Custom Stretch' ||
+          calfStretchCheck.savedBtnCountAfterDelete !== 0 ||
           calfStretchCheck.restoredWorkoutTitle !== 'Timed Trios (40/20)'
         ) {
           throw new Error('Calf Stretch Timer E2E check failed: ' + JSON.stringify(calfStretchCheck));
         }
         console.log(
-          '  ✅ PASS: Calf Stretch Timer easter egg verified (Settings button below 91 Diagrams -> 6-min 12x30s yellow-green/blue-green sequence with dings & grey drain)'
+          '  ✅ PASS: Calf Stretch Timer (13x30s w/ purple Low Back) & Customizer (save existing/reset/save new/delete, short-label update, delete-step-0, drag reorder) verified'
         );
 
         console.log('\n--- 12b. Manual Exercise Write-In (Swap & Select X Exercises), Skater Hops & Frog Pump + Butterflys ---');

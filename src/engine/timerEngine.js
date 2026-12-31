@@ -862,22 +862,110 @@ export const CALF_STRETCH_CYCLE = [
   }
 ];
 
+export const LOW_BACK_STRETCH = {
+  id: 'calf-low-back',
+  label: 'Low Back',
+  shortLabel: 'Low Back',
+  duration: 30,
+  color: 'purple'
+};
+
 /**
- * Build the 6-minute Calf Stretch Timer sequence:
- * 3 passes (initial pass + repeat two times) of the 4 x 30s calf stretches = 12 x 30s (360s),
- * with no 10s prep countdown.
+ * Recalculate `index` and `nextExerciseName` links across a timer step array.
+ */
+export function refreshTimerStepLinks(steps) {
+  if (!Array.isArray(steps)) return [];
+  const cloned = steps.map(s => ({ ...s }));
+  for (let i = 0; i < cloned.length; i++) {
+    const nextWork = cloned.slice(i + 1).find(s => s.type === 'work') || cloned[i + 1] || null;
+    cloned[i].index = i;
+    cloned[i].nextExerciseName = nextWork ? nextWork.exerciseName : 'Workout Complete!';
+  }
+  return cloned;
+}
+
+/**
+ * Reorder a timer step from `fromIndex` to `toIndex`, returning a new linked step array.
+ */
+export function reorderTimerStepsList(
+  steps,
+  fromIndex,
+  toIndex,
+  { pinLeadingCountdown = false } = {}
+) {
+  if (!Array.isArray(steps) || steps.length <= 1) {
+    return refreshTimerStepLinks(steps || []);
+  }
+  const hasLeadingCountdown = pinLeadingCountdown && steps[0]?.type === 'countdown';
+  const minIdx = hasLeadingCountdown ? 1 : 0;
+  const maxIdx = steps.length - 1;
+
+  if (
+    !Number.isInteger(fromIndex) ||
+    !Number.isInteger(toIndex) ||
+    fromIndex < minIdx ||
+    fromIndex > maxIdx
+  ) {
+    return refreshTimerStepLinks(steps);
+  }
+
+  const clampedTo = Math.min(maxIdx, Math.max(minIdx, toIndex));
+  if (fromIndex === clampedTo) {
+    return refreshTimerStepLinks(steps);
+  }
+
+  const cloned = steps.map(s => ({ ...s }));
+  const [moved] = cloned.splice(fromIndex, 1);
+  cloned.splice(clampedTo, 0, moved);
+  return refreshTimerStepLinks(cloned);
+}
+
+/**
+ * Return the short label displayed at the bottom of each small timeline preview chip.
+ */
+export function getTimerChipShortLabel(step, maxLength = 14) {
+  if (!step) return '';
+  if (step.shortLabel) return String(step.shortLabel);
+  if (step.type === 'countdown') {
+    const raw = (step.customLabel || '').trim() || 'Count Down';
+    return raw.slice(0, maxLength);
+  }
+  if (step.type === 'transition') {
+    const raw = (step.customLabel || '').trim() || 'Transition';
+    return raw.slice(0, maxLength);
+  }
+  if (step.type === 'rest') {
+    const raw = (step.customLabel || '').trim() || 'Rest';
+    return raw.slice(0, maxLength);
+  }
+  const raw = (step.exerciseName || '').trim() || 'Work';
+  return raw.slice(0, maxLength);
+}
+
+/**
+ * Build the 6.5-minute Calf Stretch & Low Back Timer sequence:
+ * Set 1: R Gastrox, L Gastrox, R Soleus, L Soleus, Low Back (5 x 30s)
+ * Set 2: R Gastrox, L Gastrox, R Soleus, L Soleus, Low Back (5 x 30s)
+ * Set 3: R Gastrox, L Gastrox, Low Back (3 x 30s)
+ * Total = 13 x 30s (390s), with no 10s prep countdown.
  */
 export function buildCalfStretchTimerSequence() {
-  const totalSets = 3;
+  const [rGastrox, lGastrox, rSoleus, lSoleus] = CALF_STRETCH_CYCLE;
+  const sets = [
+    [rGastrox, lGastrox, rSoleus, lSoleus, LOW_BACK_STRETCH],
+    [rGastrox, lGastrox, rSoleus, lSoleus, LOW_BACK_STRETCH],
+    [rGastrox, lGastrox, LOW_BACK_STRETCH]
+  ];
+  const totalSets = sets.length;
   const steps = [];
 
-  for (let setIdx = 0; setIdx < totalSets; setIdx++) {
+  sets.forEach((setItems, setIdx) => {
     const setNum = setIdx + 1;
-    CALF_STRETCH_CYCLE.forEach((item, stretchIdx) => {
+    setItems.forEach((item, stretchIdx) => {
       steps.push({
         id: `step-${steps.length + 1}`,
         type: 'work',
-        phaseLabel: `Set ${setNum}/${totalSets} · Stretch ${stretchIdx + 1}/4`,
+        phaseLabel: `Set ${setNum}/${totalSets} · Stretch ${stretchIdx + 1}/${setItems.length}`,
         exerciseId: item.id,
         exerciseName: item.label,
         shortLabel: item.shortLabel,
@@ -889,14 +977,9 @@ export function buildCalfStretchTimerSequence() {
         color: item.color
       });
     });
-  }
+  });
 
-  for (let i = 0; i < steps.length; i++) {
-    const nextWork = steps.slice(i + 1).find(s => s.type === 'work') || steps[i + 1] || null;
-    steps[i].index = i;
-    steps[i].nextExerciseName = nextWork ? nextWork.exerciseName : 'Workout Complete!';
-  }
-  return steps;
+  return refreshTimerStepLinks(steps);
 }
 
 /**

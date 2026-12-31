@@ -55,7 +55,9 @@ export function createDefaultProfiles() {
       optionsPerSlot: 1,
       spokenExerciseNames: true,
       inputs: structuredClone(DEFAULT_INPUTS),
-      activeWorkout: null
+      activeWorkout: null,
+      savedTimers: [],
+      timerOverrides: {}
     }
   ];
 }
@@ -177,7 +179,12 @@ export class DataService {
               spokenExerciseNames:
                 typeof p.spokenExerciseNames === 'boolean' ? p.spokenExerciseNames : true,
               inputs: migratedInputs,
-              activeWorkout: migratedActiveWorkout
+              activeWorkout: migratedActiveWorkout,
+              savedTimers: Array.isArray(p.savedTimers) ? p.savedTimers : [],
+              timerOverrides:
+                p.timerOverrides && typeof p.timerOverrides === 'object' && !Array.isArray(p.timerOverrides)
+                  ? p.timerOverrides
+                  : {}
             };
           });
         }
@@ -229,7 +236,9 @@ export class DataService {
       optionsPerSlot: 1,
       spokenExerciseNames: true,
       inputs: structuredClone(DEFAULT_INPUTS),
-      activeWorkout: null
+      activeWorkout: null,
+      savedTimers: [],
+      timerOverrides: {}
     };
     this.profiles.push(newProfile);
     this.activeProfileId = id;
@@ -286,5 +295,126 @@ export class DataService {
     profile.spokenExerciseNames = val;
     this.saveProfilesToStorage();
     return val;
+  }
+
+  // ==========================================================================
+  // Saved Custom Timers & Built-In Timer Overrides
+  // ==========================================================================
+  getSavedTimers() {
+    const profile = this.getActiveProfile();
+    if (!Array.isArray(profile.savedTimers)) {
+      profile.savedTimers = [];
+    }
+    return profile.savedTimers;
+  }
+
+  getSavedTimerById(id) {
+    if (!id) return null;
+    return this.getSavedTimers().find(t => t.id === id) || null;
+  }
+
+  addSavedTimer({
+    name,
+    steps,
+    hasCountdown = false,
+    countdownDuration = 10,
+    showInSettings = true
+  }) {
+    const cleanName = String(name || '').trim();
+    if (!cleanName || !Array.isArray(steps) || steps.length === 0) return null;
+    const profile = this.getActiveProfile();
+    if (!Array.isArray(profile.savedTimers)) {
+      profile.savedTimers = [];
+    }
+    const slug =
+      cleanName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 24) || 'timer';
+    const suffix =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID().slice(0, 6)
+        : Math.random().toString(36).slice(2, 8);
+    const now = Date.now();
+    const record = {
+      id: `saved-${slug}-${now.toString(36)}-${suffix}`,
+      name: cleanName,
+      steps: steps.map(s => ({ ...s })),
+      hasCountdown: Boolean(hasCountdown),
+      countdownDuration: Math.max(1, Number(countdownDuration) || 10),
+      showInSettings: showInSettings !== false,
+      createdAt: now,
+      updatedAt: now
+    };
+    profile.savedTimers.push(record);
+    this.saveProfilesToStorage();
+    return record;
+  }
+
+  updateSavedTimer(id, patch = {}) {
+    const timer = this.getSavedTimerById(id);
+    if (!timer) return null;
+    if (patch.name !== undefined) {
+      const cleanName = String(patch.name || '').trim();
+      if (cleanName) timer.name = cleanName;
+    }
+    if (Array.isArray(patch.steps) && patch.steps.length > 0) {
+      timer.steps = patch.steps.map(s => ({ ...s }));
+    }
+    if (patch.hasCountdown !== undefined) {
+      timer.hasCountdown = Boolean(patch.hasCountdown);
+    }
+    if (patch.countdownDuration !== undefined) {
+      timer.countdownDuration = Math.max(1, Number(patch.countdownDuration) || 10);
+    }
+    if (patch.showInSettings !== undefined) {
+      timer.showInSettings = Boolean(patch.showInSettings);
+    }
+    timer.updatedAt = Date.now();
+    this.saveProfilesToStorage();
+    return timer;
+  }
+
+  deleteSavedTimer(id) {
+    const profile = this.getActiveProfile();
+    if (!Array.isArray(profile.savedTimers)) return false;
+    const before = profile.savedTimers.length;
+    profile.savedTimers = profile.savedTimers.filter(t => t.id !== id);
+    if (profile.savedTimers.length === before) return false;
+    this.saveProfilesToStorage();
+    return true;
+  }
+
+  getTimerOverride(key) {
+    if (!key) return null;
+    const profile = this.getActiveProfile();
+    if (!profile.timerOverrides || typeof profile.timerOverrides !== 'object') {
+      return null;
+    }
+    return profile.timerOverrides[key] || null;
+  }
+
+  setTimerOverride(key, override) {
+    if (!key || !override || typeof override !== 'object') return null;
+    const profile = this.getActiveProfile();
+    if (!profile.timerOverrides || typeof profile.timerOverrides !== 'object') {
+      profile.timerOverrides = {};
+    }
+    profile.timerOverrides[key] = {
+      ...structuredClone(override),
+      updatedAt: Date.now()
+    };
+    this.saveProfilesToStorage();
+    return profile.timerOverrides[key];
+  }
+
+  clearTimerOverride(key) {
+    if (!key) return false;
+    const profile = this.getActiveProfile();
+    if (!profile.timerOverrides || !profile.timerOverrides[key]) return false;
+    delete profile.timerOverrides[key];
+    this.saveProfilesToStorage();
+    return true;
   }
 }

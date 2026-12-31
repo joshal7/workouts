@@ -1,4 +1,4 @@
-import { DataService } from './services/dataService.js?v=34';
+import { DataService } from './services/dataService.js?v=36';
 import {
   FOCUS_SNAP_STEPS,
   DEFAULT_FOCUS_WEIGHTS,
@@ -52,6 +52,9 @@ import {
   buildStockTimerSequence,
   buildCustomPresetTimerSequence,
   buildCalfStretchTimerSequence,
+  refreshTimerStepLinks,
+  reorderTimerStepsList,
+  getTimerChipShortLabel,
   finalizeWithCountdown,
   getStepStartSoundType,
   shouldPlaySteadyTransitionPulse,
@@ -63,9 +66,18 @@ import {
   applySpeechPresenceGain,
   resolveSpeechPcmSamples,
   computeTimelineTargetScrollLeft
-} from './engine/timerEngine.js?v=34';
+} from './engine/timerEngine.js?v=36';
 
 const dataService = new DataService();
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 const MUSCLE_FILTER_PILLS = [
   { value: 'All', label: 'All' },
@@ -120,8 +132,12 @@ let currentAnalysis = null;
 // Timer State
 const timerState = {
   workoutTypeKey: null,
-  mode: 'stock', // 'stock' | 'custom-preset'
+  mode: 'stock', // 'stock' | 'custom-preset' | 'calf-stretch' | 'saved'
   presetId: CUSTOM_TIMER_PRESETS[0].id,
+  savedTimerId: null,
+  savedTimerName: '',
+  hasCountdown: true,
+  saveMode: 'existing', // 'existing' | 'new'
   roundIndex: 0,
   slotIndex: null,
   includeAllRounds: false,
@@ -281,7 +297,7 @@ async function bootstrap() {
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=34', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=36', { updateViaCache: 'none' }).then(reg => {
       reg.update().catch(() => {});
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
@@ -306,9 +322,21 @@ function populateWorkoutTypeSelect() {
 function populateCustomTimerPresetsSelect() {
   const select = document.getElementById('customTimerPresetSelect');
   if (!select) return;
-  select.innerHTML = CUSTOM_TIMER_PRESETS.map(
-    p => `<option value="${p.id}">${p.name} — ${p.description}</option>`
+  const savedTimers = dataService.getSavedTimers();
+  const builtInOptions = CUSTOM_TIMER_PRESETS.map(
+    p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} — ${escapeHtml(p.description)}</option>`
   ).join('');
+  if (savedTimers.length > 0) {
+    const savedOptions = savedTimers
+      .map(t => {
+        const totalSec = (t.steps || []).reduce((sum, s) => sum + (Number(s.duration) || 0), 0);
+        return `<option value="saved:${escapeHtml(t.id)}">${escapeHtml(t.name)} (${formatTimerClock(totalSec)})</option>`;
+      })
+      .join('');
+    select.innerHTML = `<optgroup label="Saved Timers">${savedOptions}</optgroup><optgroup label="Built-In Presets">${builtInOptions}</optgroup>`;
+  } else {
+    select.innerHTML = builtInOptions;
+  }
 }
 
 function formatAreaUiName(area) {
@@ -898,11 +926,15 @@ function stopTimerLoop({ allowCompletionTail = false } = {}) {
   stopTimerSessionKeepAlive({ allowCompletionTail });
 }
 
-function resetTimerForWorkoutType(workoutTypeKey) {
+function resetTimerForWorkoutType(workoutTypeKey, { ignoreSavedOverride = false } = {}) {
   stopTimerLoop();
   timerState.workoutTypeKey = workoutTypeKey;
   timerState.mode = 'stock';
   timerState.presetId = CUSTOM_TIMER_PRESETS[0].id;
+  timerState.savedTimerId = null;
+  timerState.savedTimerName = '';
+  timerState.hasCountdown = true;
+  timerState.saveMode = 'existing';
   timerState.roundIndex = 0;
   timerState.slotIndex = null;
   timerState.includeAllRounds = false;
@@ -910,25 +942,33 @@ function resetTimerForWorkoutType(workoutTypeKey) {
   timerState.exerciseConfigs = {};
   timerState.customStepsOverride = null;
   timerState.customizerOpen = false;
+
+  if (!ignoreSavedOverride && workoutTypeKey) {
+    const override = dataService.getTimerOverride(workoutTypeKey);
+    if (override) {
+      timerState.countdownDuration = Math.max(1, Number(override.countdownDuration) || 10);
+      timerState.hasCountdown = override.hasCountdown !== false;
+      timerState.exerciseConfigs =
+        override.exerciseConfigs && typeof override.exerciseConfigs === 'object'
+          ? structuredClone(override.exerciseConfigs)
+          : {};
+      timerState.customStepsOverride =
+        Array.isArray(override.steps) && override.steps.length > 0
+          ? override.steps.map(s => ({ ...s }))
+          : null;
+    }
+  }
   rebuildTimerSteps(true);
 }
 
 function rebuildTimerSteps(resetCursor = true) {
   const wkState = dataService.getActiveProfile().activeWorkout;
-  if (!wkState && timerState.mode !== 'calf-stretch') return;
+  const isStandalone = timerState.mode === 'calf-stretch' || timerState.mode === 'saved';
+  if (!wkState && !isStandalone) return;
 
   if (timerState.customStepsOverride && timerState.customStepsOverride.length > 0) {
-    if (timerState.mode === 'calf-stretch') {
-      timerState.steps = timerState.customStepsOverride
-        .filter(s => s.type !== 'countdown')
-        .map((s, i, arr) => {
-          const nextWork = arr.slice(i + 1).find(x => x.type === 'work') || arr[i + 1] || null;
-          return {
-            ...s,
-            index: i,
-            nextExerciseName: nextWork ? nextWork.exerciseName : 'Workout Complete!'
-          };
-        });
+    if (!timerState.hasCountdown) {
+      timerState.steps = refreshTimerStepLinks(timerState.customStepsOverride);
     } else {
       const cdOverride = timerState.customStepsOverride.find(s => s.type === 'countdown');
       timerState.steps = finalizeWithCountdown(
@@ -938,7 +978,23 @@ function rebuildTimerSteps(resetCursor = true) {
       );
     }
   } else if (timerState.mode === 'calf-stretch') {
-    timerState.steps = buildCalfStretchTimerSequence();
+    const override = dataService.getTimerOverride('calf-stretch-timer');
+    if (override && Array.isArray(override.steps) && override.steps.length > 0) {
+      timerState.hasCountdown = Boolean(override.hasCountdown);
+      timerState.countdownDuration = Math.max(1, Number(override.countdownDuration) || 10);
+      timerState.steps = refreshTimerStepLinks(override.steps);
+    } else {
+      timerState.steps = buildCalfStretchTimerSequence();
+    }
+  } else if (timerState.mode === 'saved') {
+    const saved = dataService.getSavedTimerById(timerState.savedTimerId);
+    if (saved && Array.isArray(saved.steps) && saved.steps.length > 0) {
+      timerState.hasCountdown = Boolean(saved.hasCountdown);
+      timerState.countdownDuration = Math.max(1, Number(saved.countdownDuration) || 10);
+      timerState.steps = refreshTimerStepLinks(saved.steps);
+    } else {
+      timerState.steps = [];
+    }
   } else if (timerState.mode === 'custom-preset') {
     timerState.steps = buildCustomPresetTimerSequence(timerState.presetId, wkState, {
       roundIndex: timerState.roundIndex,
@@ -980,7 +1036,8 @@ function updateWorkoutTimerBarUI(wkState) {
 
   els.workoutTimerBar.hidden = false;
 
-  const isStandaloneEasterEgg = timerState.mode === 'calf-stretch';
+  const isStandaloneEasterEgg =
+    timerState.mode === 'calf-stretch' || timerState.mode === 'saved';
 
   // Always rebuild steps if empty or out of sync with active exercises (unless in standalone Calf Stretch mode)
   if (!isStandaloneEasterEgg) {
@@ -1124,6 +1181,10 @@ function openCalfStretchTimer() {
   stopTimerLoop();
   timerState.workoutTypeKey = 'calf-stretch-timer';
   timerState.mode = 'calf-stretch';
+  timerState.savedTimerId = null;
+  timerState.savedTimerName = '';
+  timerState.hasCountdown = false;
+  timerState.saveMode = 'existing';
   timerState.roundIndex = 0;
   timerState.slotIndex = null;
   timerState.includeAllRounds = true;
@@ -1131,6 +1192,38 @@ function openCalfStretchTimer() {
   timerState.exerciseConfigs = {};
   timerState.customStepsOverride = null;
   timerState.customizerOpen = false;
+  const override = dataService.getTimerOverride('calf-stretch-timer');
+  if (override && Array.isArray(override.steps) && override.steps.length > 0) {
+    timerState.hasCountdown = Boolean(override.hasCountdown);
+    timerState.countdownDuration = Math.max(1, Number(override.countdownDuration) || 10);
+    timerState.customStepsOverride = override.steps.map(s => ({ ...s }));
+  }
+  rebuildTimerSteps(true);
+  configureAmbientAudioSession();
+  els.timerModal.hidden = false;
+  renderTimerModal({ forceTimelineScroll: true });
+}
+
+function openSavedTimer(savedTimerId, { openCustomizer = false } = {}) {
+  const saved = dataService.getSavedTimerById(savedTimerId);
+  if (!saved) return;
+  closeAllModals();
+  stopTimerLoop();
+  timerState.workoutTypeKey = `saved-timer:${saved.id}`;
+  timerState.mode = 'saved';
+  timerState.savedTimerId = saved.id;
+  timerState.savedTimerName = saved.name;
+  timerState.hasCountdown = Boolean(saved.hasCountdown);
+  timerState.saveMode = 'existing';
+  timerState.roundIndex = 0;
+  timerState.slotIndex = null;
+  timerState.includeAllRounds = true;
+  timerState.countdownDuration = Math.max(1, Number(saved.countdownDuration) || 10);
+  timerState.exerciseConfigs = {};
+  timerState.customStepsOverride = Array.isArray(saved.steps)
+    ? saved.steps.map(s => ({ ...s }))
+    : [];
+  timerState.customizerOpen = Boolean(openCustomizer);
   rebuildTimerSteps(true);
   configureAmbientAudioSession();
   els.timerModal.hidden = false;
@@ -1145,11 +1238,20 @@ function closeTimerModal() {
 function renderTimerModal({ forceTimelineScroll = false } = {}) {
   const wkState = dataService.getActiveProfile().activeWorkout;
   const isCalfStretch = timerState.mode === 'calf-stretch';
-  if (!wkState && !isCalfStretch) return;
+  const isSavedTimer = timerState.mode === 'saved';
+  if (!wkState && !isCalfStretch && !isSavedTimer) return;
 
   if (isCalfStretch) {
-    document.getElementById('timerModalEyebrow').textContent = 'EASTER EGG · 6-MIN MOBILITY';
+    const totalSec = (timerState.steps || []).reduce((sum, s) => sum + (Number(s.duration) || 0), 0);
+    const hasOverride = Boolean(dataService.getTimerOverride('calf-stretch-timer'));
+    document.getElementById('timerModalEyebrow').textContent = `EASTER EGG · ${formatTimerClock(totalSec)} MOBILITY${hasOverride ? ' · CUSTOM' : ''}`;
     document.getElementById('timerModalTitle').textContent = 'Calf Stretch Timer';
+  } else if (isSavedTimer) {
+    const totalSec = (timerState.steps || []).reduce((sum, s) => sum + (Number(s.duration) || 0), 0);
+    const saved = dataService.getSavedTimerById(timerState.savedTimerId);
+    document.getElementById('timerModalEyebrow').textContent = `SAVED TIMER · ${formatTimerClock(totalSec)}`;
+    document.getElementById('timerModalTitle').textContent =
+      saved?.name || timerState.savedTimerName || 'Saved Timer';
   } else {
     const wk = wkState.workout || {};
     const scopeTag = timerState.includeAllRounds
@@ -1179,7 +1281,7 @@ function renderTimerScopePills(wkState) {
   const container = document.getElementById('timerScopePills');
   if (!container) return;
 
-  if (timerState.mode === 'calf-stretch' || !wkState) {
+  if (timerState.mode === 'calf-stretch' || timerState.mode === 'saved' || !wkState) {
     container.innerHTML = '';
     container.hidden = true;
     return;
@@ -1288,7 +1390,7 @@ function renderTimerExecutionView({ forceTimelineScroll = false } = {}) {
   const timelineSig = steps
     .map(
       (s, sIdx) =>
-        `${sIdx}:${s.type}:${s.color}:${s.duration}:${s.shortLabel || ''}:${s.exerciseName || ''}`
+        `${sIdx}:${s.type}:${s.color}:${s.duration}:${s.shortLabel || ''}:${s.customLabel || ''}:${s.exerciseName || ''}`
     )
     .join('|');
 
@@ -1297,23 +1399,18 @@ function renderTimerExecutionView({ forceTimelineScroll = false } = {}) {
     timeline.innerHTML = steps
       .map((s, sIdx) => {
         const col = TIMER_COLORS[s.color] ? s.color : 'green';
-        const shortName =
-          s.type === 'countdown'
-            ? 'Count Down'
-            : s.type === 'transition'
-            ? 'Transition'
-            : s.type === 'rest'
-            ? 'Rest'
-            : s.shortLabel || (s.exerciseName || 'Work').slice(0, 14);
+        const shortName = getTimerChipShortLabel(s);
+        const fullLabel = getTimerBottomLabel(s);
         return `
           <button
             type="button"
             class="timer-seq-chip chip-${col} ${sIdx === idx ? 'active' : ''}"
             data-action="jump-timer-step"
             data-step-index="${sIdx}"
+            title="${escapeHtml(fullLabel)}"
           >
             <span>${s.duration}s ${TIMER_COLORS[col].label}</span>
-            <small>${shortName}</small>
+            <small>${escapeHtml(shortName)}</small>
           </button>`;
       })
       .join('');
@@ -1333,21 +1430,26 @@ function renderTimerExecutionView({ forceTimelineScroll = false } = {}) {
 }
 
 function renderTimerCustomizerView(wkState) {
+  const isStandalone = timerState.mode === 'calf-stretch' || timerState.mode === 'saved';
   const stockBtn = document.getElementById('timerModeStockBtn');
   const customBtn = document.getElementById('timerModeCustomBtn');
   const presetBox = document.getElementById('customPresetSelectorBox');
   const modeSettingsBlock = stockBtn?.closest('.settings-block');
   if (modeSettingsBlock) {
-    modeSettingsBlock.hidden = timerState.mode === 'calf-stretch';
+    modeSettingsBlock.hidden = isStandalone;
   }
 
   stockBtn.classList.toggle('active', timerState.mode === 'stock');
   customBtn.classList.toggle('active', timerState.mode === 'custom-preset');
   presetBox.hidden = timerState.mode !== 'custom-preset';
 
+  populateCustomTimerPresetsSelect();
   const presetSelect = document.getElementById('customTimerPresetSelect');
   if (presetSelect) {
-    presetSelect.value = timerState.presetId;
+    presetSelect.value =
+      timerState.mode === 'saved' && timerState.savedTimerId
+        ? `saved:${timerState.savedTimerId}`
+        : timerState.presetId;
   }
 
   const cdInput = document.getElementById('timerCountdownInput');
@@ -1358,7 +1460,7 @@ function renderTimerCustomizerView(wkState) {
   // Per-Exercise Durations & Colors List
   const uniqueExercises = [];
   const seenIds = new Set();
-  if (wkState && Array.isArray(wkState.rounds) && timerState.mode !== 'calf-stretch') {
+  if (wkState && Array.isArray(wkState.rounds) && !isStandalone) {
     wkState.rounds.forEach(r => {
       r.slots.forEach(s => {
         const ex = getActiveSlotExercise(s);
@@ -1381,7 +1483,7 @@ function renderTimerCustomizerView(wkState) {
   const defaults = getDefaultExerciseTimerConfig(wkState?.workout);
   const perExContainer = document.getElementById('perExerciseTimerList');
   if (perExContainer?.parentElement) {
-    perExContainer.parentElement.hidden = timerState.mode === 'calf-stretch';
+    perExContainer.parentElement.hidden = isStandalone;
   }
   perExContainer.innerHTML = uniqueExercises
     .map(ex => {
@@ -1421,15 +1523,29 @@ function renderTimerCustomizerView(wkState) {
 
   // Interval Sequence Steps Editor
   const stepsContainer = document.getElementById('customIntervalStepsList');
+  const canDeleteStep = timerState.steps.length > 1;
+  const pinLeadingCountdown = timerState.hasCountdown && timerState.steps[0]?.type === 'countdown';
   stepsContainer.innerHTML = timerState.steps
-    .map(
-      (step, idx) => `
-      <div class="interval-step-edit-row" data-step-index="${idx}">
-        <span style="font-weight:700;min-width:22px;">#${idx + 1}</span>
+    .map((step, idx) => {
+      const isPinnedCountdown = pinLeadingCountdown && idx === 0;
+      return `
+      <div
+        class="interval-step-edit-row"
+        data-step-index="${idx}"
+        draggable="${isPinnedCountdown ? 'false' : 'true'}"
+      >
+        <span
+          class="drag-handle step-drag-handle ${isPinnedCountdown ? 'is-disabled' : ''}"
+          data-step-drag-handle="true"
+          data-step-index="${idx}"
+          aria-hidden="true"
+          title="${isPinnedCountdown ? 'Prep countdown stays first' : 'Drag to reorder step'}"
+        >⠿</span>
+        <span class="step-index-badge">#${idx + 1}</span>
         <input
           type="text"
           class="interval-step-edit-label"
-          value="${(step.exerciseName || '').replace(/"/g, '&quot;')}"
+          value="${escapeHtml(step.exerciseName || '')}"
           data-step-field="exerciseName"
           data-step-index="${idx}"
           aria-label="Step ${idx + 1} label"
@@ -1452,14 +1568,127 @@ function renderTimerCustomizerView(wkState) {
         >
           ${colorOptionsHtml(step.color)}
         </select>
-        ${
-          idx > 0
-            ? `<button type="button" class="dismiss-warning-btn" data-action="delete-timer-step" data-step-index="${idx}" aria-label="Delete step ${idx + 1}">✕</button>`
-            : ''
-        }
-      </div>`
-    )
+        <button
+          type="button"
+          class="step-delete-btn"
+          data-action="delete-timer-step"
+          data-step-index="${idx}"
+          aria-label="Delete step ${idx + 1}"
+          title="Delete step"
+          ${canDeleteStep ? '' : 'disabled'}
+        >✕</button>
+      </div>`;
+    })
     .join('');
+
+  renderTimerSaveBlock(wkState);
+}
+
+function renderTimerSaveBlock(wkState) {
+  const existingBtn = document.getElementById('timerSaveModeExistingBtn');
+  const newBtn = document.getElementById('timerSaveModeNewBtn');
+  const existingPanel = document.getElementById('timerSaveExistingPanel');
+  const newPanel = document.getElementById('timerSaveNewPanel');
+  const statusBadge = document.getElementById('timerSavedStatusBadge');
+  const existingDesc = document.getElementById('timerSaveExistingDesc');
+  const existingNameRow = document.getElementById('timerSaveExistingNameRow');
+  const existingNameInput = document.getElementById('timerExistingNameInput');
+  const existingPinRow = document.getElementById('timerExistingPinRow');
+  const existingPinCheckbox = document.getElementById('timerExistingPinCheckbox');
+  const resetSavedBtn = document.getElementById('resetSavedTimerBtn');
+  const resetTopBtn = document.getElementById('resetStockTimerBtn');
+  const deleteBtn = document.getElementById('deleteCurrentSavedTimerBtn');
+  const newPinLabel = document.getElementById('newSavedTimerPinLabel');
+  if (!existingBtn || !newBtn || !existingPanel || !newPanel) return;
+
+  const isNewMode = timerState.saveMode === 'new';
+  existingBtn.classList.toggle('active', !isNewMode);
+  newBtn.classList.toggle('active', isNewMode);
+  existingPanel.hidden = isNewMode;
+  newPanel.hidden = !isNewMode;
+
+  const savedTimers = dataService.getSavedTimers();
+  const pinnedTimers = savedTimers.filter(t => t.showInSettings !== false);
+  const lastPinned = pinnedTimers.length > 0 ? pinnedTimers[pinnedTimers.length - 1] : null;
+
+  if (newPinLabel) {
+    newPinLabel.textContent = lastPinned
+      ? `Save under "${lastPinned.name}" in Settings`
+      : 'Save under Calf Stretch Timer in Settings';
+  }
+
+  const isCalf = timerState.mode === 'calf-stretch';
+  const isSaved = timerState.mode === 'saved';
+  const isPreset = timerState.mode === 'custom-preset';
+  const wkId = wkState?.workout?.id || 'timed-duos-40-20';
+  const wkName = wkState?.workout?.name || 'this workout';
+  const preset = CUSTOM_TIMER_PRESETS.find(p => p.id === timerState.presetId);
+  const currentSaved = isSaved ? dataService.getSavedTimerById(timerState.savedTimerId) : null;
+
+  const hasBuiltInOverride = isCalf
+    ? Boolean(dataService.getTimerOverride('calf-stretch-timer'))
+    : isPreset
+    ? Boolean(dataService.getTimerOverride(timerState.presetId))
+    : isSaved
+    ? false
+    : Boolean(dataService.getTimerOverride(wkId));
+
+  if (statusBadge) {
+    if (isSaved) {
+      statusBadge.textContent = 'Saved Timer';
+      statusBadge.hidden = false;
+    } else if (hasBuiltInOverride) {
+      statusBadge.textContent = 'Customized';
+      statusBadge.hidden = false;
+    } else {
+      statusBadge.hidden = true;
+    }
+  }
+
+  if (existingDesc) {
+    if (isCalf) {
+      existingDesc.textContent = hasBuiltInOverride
+        ? 'Overwrite your saved Calf Stretch Timer, or reset to the built-in 6:30 sequence.'
+        : 'Save changes to Calf Stretch Timer, or reset to the built-in 6:30 sequence.';
+    } else if (isSaved) {
+      existingDesc.textContent = 'Save changes to this timer, reset unsaved edits, or delete it.';
+    } else if (isPreset) {
+      existingDesc.textContent = `Save changes to "${preset?.name || 'Custom Preset'}", or reset to its default.`;
+    } else {
+      existingDesc.textContent = `Save changes as the default for ${wkName}, or reset to stock.`;
+    }
+  }
+
+  if (existingNameRow) existingNameRow.hidden = !isSaved;
+  if (existingPinRow) existingPinRow.hidden = !isSaved;
+  if (deleteBtn) {
+    deleteBtn.hidden = !isSaved;
+    if (!isSaved) {
+      deleteBtn.classList.remove('is-confirming');
+      delete deleteBtn.dataset.confirmDelete;
+      deleteBtn.textContent = 'Delete';
+    }
+  }
+
+  if (isSaved && currentSaved) {
+    if (existingNameInput && document.activeElement !== existingNameInput) {
+      existingNameInput.value = currentSaved.name;
+    }
+    if (existingPinCheckbox) {
+      existingPinCheckbox.checked = currentSaved.showInSettings !== false;
+    }
+  }
+
+  if (resetSavedBtn) {
+    resetSavedBtn.textContent = isSaved ? 'Reset to Saved' : 'Reset to Default';
+  }
+  if (resetTopBtn) {
+    resetTopBtn.textContent = isSaved
+      ? 'Reset to Saved'
+      : isCalf
+      ? 'Reset to Default'
+      : 'Reset to Default Stock';
+  }
 }
 
 // ============================================================================
@@ -3284,6 +3513,46 @@ function renderSettingsModalContent() {
   );
 
   renderExclusionChecklist();
+  renderSavedTimersInSettings();
+}
+
+function renderSavedTimersInSettings() {
+  const container = document.getElementById('savedTimersSettingsList');
+  if (!container) return;
+  const pinnedTimers = dataService
+    .getSavedTimers()
+    .filter(t => t.showInSettings !== false);
+
+  if (pinnedTimers.length === 0) {
+    container.innerHTML = '';
+    container.hidden = true;
+    return;
+  }
+
+  container.hidden = false;
+  container.innerHTML = pinnedTimers
+    .map(
+      t => `
+      <div class="saved-timer-settings-item" data-saved-timer-id="${escapeHtml(t.id)}">
+        <button
+          type="button"
+          class="easter-egg-btn saved-timer-open-btn"
+          data-action="open-saved-timer"
+          data-saved-timer-id="${escapeHtml(t.id)}"
+        >
+          ${escapeHtml(t.name)}
+        </button>
+        <button
+          type="button"
+          class="saved-timer-delete-icon-btn"
+          data-action="delete-saved-timer"
+          data-saved-timer-id="${escapeHtml(t.id)}"
+          aria-label="Delete ${escapeHtml(t.name)}"
+          title="Delete saved timer"
+        >✕</button>
+      </div>`
+    )
+    .join('');
 }
 
 function renderExclusionChecklist() {
@@ -3827,8 +4096,24 @@ function bindEvents() {
 
   // Timer Customizer Mode & Inputs
   document.getElementById('timerModeStockBtn').addEventListener('click', () => {
+    const wkId = dataService.getActiveProfile().activeWorkout?.workout?.id || 'timed-duos-40-20';
     timerState.mode = 'stock';
+    timerState.savedTimerId = null;
+    timerState.hasCountdown = true;
     timerState.customStepsOverride = null;
+    const override = dataService.getTimerOverride(wkId);
+    if (override) {
+      timerState.countdownDuration = Math.max(1, Number(override.countdownDuration) || 10);
+      timerState.hasCountdown = override.hasCountdown !== false;
+      timerState.exerciseConfigs =
+        override.exerciseConfigs && typeof override.exerciseConfigs === 'object'
+          ? structuredClone(override.exerciseConfigs)
+          : {};
+      timerState.customStepsOverride =
+        Array.isArray(override.steps) && override.steps.length > 0
+          ? override.steps.map(s => ({ ...s }))
+          : null;
+    }
     rebuildTimerSteps(true);
     renderTimerModal();
     updateWorkoutTimerBarUI(dataService.getActiveProfile().activeWorkout);
@@ -3836,16 +4121,37 @@ function bindEvents() {
 
   document.getElementById('timerModeCustomBtn').addEventListener('click', () => {
     timerState.mode = 'custom-preset';
+    timerState.savedTimerId = null;
+    timerState.hasCountdown = true;
     timerState.customStepsOverride = null;
+    const override = dataService.getTimerOverride(timerState.presetId);
+    if (override && Array.isArray(override.steps) && override.steps.length > 0) {
+      timerState.countdownDuration = Math.max(1, Number(override.countdownDuration) || 10);
+      timerState.hasCountdown = override.hasCountdown !== false;
+      timerState.customStepsOverride = override.steps.map(s => ({ ...s }));
+    }
     rebuildTimerSteps(true);
     renderTimerModal();
     updateWorkoutTimerBarUI(dataService.getActiveProfile().activeWorkout);
   });
 
   document.getElementById('customTimerPresetSelect').addEventListener('change', e => {
-    timerState.presetId = e.target.value;
+    const val = e.target.value || '';
+    if (val.startsWith('saved:')) {
+      openSavedTimer(val.slice(6), { openCustomizer: true });
+      return;
+    }
+    timerState.presetId = val;
     timerState.mode = 'custom-preset';
+    timerState.savedTimerId = null;
+    timerState.hasCountdown = true;
     timerState.customStepsOverride = null;
+    const override = dataService.getTimerOverride(val);
+    if (override && Array.isArray(override.steps) && override.steps.length > 0) {
+      timerState.countdownDuration = Math.max(1, Number(override.countdownDuration) || 10);
+      timerState.hasCountdown = override.hasCountdown !== false;
+      timerState.customStepsOverride = override.steps.map(s => ({ ...s }));
+    }
     rebuildTimerSteps(true);
     renderTimerModal();
     updateWorkoutTimerBarUI(dataService.getActiveProfile().activeWorkout);
@@ -3854,6 +4160,7 @@ function bindEvents() {
   document.getElementById('timerCountdownInput').addEventListener('change', e => {
     const val = Math.max(1, Number(e.target.value) || 10);
     timerState.countdownDuration = val;
+    timerState.hasCountdown = true;
     rebuildTimerSteps(true);
     renderTimerModal();
     updateWorkoutTimerBarUI(dataService.getActiveProfile().activeWorkout);
@@ -3917,7 +4224,7 @@ function bindEvents() {
 
     const currentSteps = timerState.steps.map(s => ({ ...s }));
     currentSteps.push({
-      id: `step-custom-${Date.now()}`,
+      id: `step-custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       type: col === 'blue' ? 'rest' : 'work',
       phaseLabel: `Custom (${dur}s)`,
       exerciseId: null,
@@ -3934,7 +4241,46 @@ function bindEvents() {
     showToast(`Added ${dur}s ${col} interval`);
   });
 
-  document.getElementById('customIntervalStepsList').addEventListener('change', e => {
+  const stepsListEl = document.getElementById('customIntervalStepsList');
+
+  // Keep in-memory step state synced as the user types so clicking Save without blurring keeps edits
+  stepsListEl.addEventListener('input', e => {
+    const fieldEl = e.target.closest('[data-step-field]');
+    if (!fieldEl) return;
+    const idx = Number(fieldEl.getAttribute('data-step-index'));
+    const field = fieldEl.getAttribute('data-step-field');
+    if (Number.isNaN(idx) || !timerState.steps[idx]) return;
+
+    if (!timerState.customStepsOverride) {
+      timerState.customStepsOverride = timerState.steps.map(s => ({ ...s }));
+    }
+    if (field === 'exerciseName') {
+      timerState.steps[idx].exerciseName = fieldEl.value;
+      timerState.steps[idx].customLabel = fieldEl.value;
+      delete timerState.steps[idx].shortLabel;
+      if (timerState.customStepsOverride[idx]) {
+        timerState.customStepsOverride[idx].exerciseName = fieldEl.value;
+        timerState.customStepsOverride[idx].customLabel = fieldEl.value;
+        delete timerState.customStepsOverride[idx].shortLabel;
+      }
+      lastRenderedTimelineSignature = '';
+    } else if (field === 'duration') {
+      const parsed = Number(fieldEl.value);
+      if (parsed >= 1) {
+        const d = Math.floor(parsed);
+        timerState.steps[idx].duration = d;
+        if (timerState.customStepsOverride[idx]) {
+          timerState.customStepsOverride[idx].duration = d;
+        }
+        if (idx === 0 && timerState.steps[0].type === 'countdown') {
+          timerState.countdownDuration = d;
+        }
+        lastRenderedTimelineSignature = '';
+      }
+    }
+  });
+
+  stepsListEl.addEventListener('change', e => {
     const fieldEl = e.target.closest('[data-step-field]');
     if (!fieldEl) return;
     const idx = Number(fieldEl.getAttribute('data-step-index'));
@@ -3953,6 +4299,7 @@ function bindEvents() {
     } else if (field === 'exerciseName') {
       cloned[idx].exerciseName = fieldEl.value;
       cloned[idx].customLabel = fieldEl.value;
+      delete cloned[idx].shortLabel;
     }
     timerState.customStepsOverride = cloned;
     rebuildTimerSteps(true);
@@ -3960,11 +4307,14 @@ function bindEvents() {
     updateWorkoutTimerBarUI(dataService.getActiveProfile().activeWorkout);
   });
 
-  document.getElementById('customIntervalStepsList').addEventListener('click', e => {
+  stepsListEl.addEventListener('click', e => {
     const delBtn = e.target.closest('[data-action="delete-timer-step"]');
     if (!delBtn) return;
     const idx = Number(delBtn.getAttribute('data-step-index'));
-    if (Number.isNaN(idx) || idx <= 0) return;
+    if (Number.isNaN(idx) || idx < 0 || timerState.steps.length <= 1) return;
+    if (timerState.steps[idx]?.type === 'countdown') {
+      timerState.hasCountdown = false;
+    }
     const cloned = timerState.steps.filter((_, i) => i !== idx).map(s => ({ ...s }));
     timerState.customStepsOverride = cloned;
     rebuildTimerSteps(true);
@@ -3972,25 +4322,391 @@ function bindEvents() {
     updateWorkoutTimerBarUI(dataService.getActiveProfile().activeWorkout);
   });
 
-  document.getElementById('resetStockTimerBtn').addEventListener('click', () => {
-    if (timerState.workoutTypeKey === 'calf-stretch-timer') {
+  // Drag-and-drop reordering for interval sequence steps (desktop HTML5 + mobile touch pointer)
+  let activeStepDragIndex = null;
+  let pointerStepDrag = null;
+
+  const clearStepDragHighlights = () => {
+    stepsListEl
+      .querySelectorAll('.is-dragging, .drag-over-step')
+      .forEach(el => el.classList.remove('is-dragging', 'drag-over-step'));
+  };
+
+  const commitStepReorder = (fromIndex, toIndex) => {
+    const pinLeadingCountdown =
+      timerState.hasCountdown && timerState.steps[0]?.type === 'countdown';
+    const minIdx = pinLeadingCountdown ? 1 : 0;
+    const clampedTo = Math.min(timerState.steps.length - 1, Math.max(minIdx, toIndex));
+    if (fromIndex < minIdx || fromIndex === clampedTo) return;
+    const reordered = reorderTimerStepsList(timerState.steps, fromIndex, clampedTo, {
+      pinLeadingCountdown
+    });
+    timerState.customStepsOverride = reordered;
+    rebuildTimerSteps(true);
+    renderTimerModal();
+    updateWorkoutTimerBarUI(dataService.getActiveProfile().activeWorkout);
+  };
+
+  stepsListEl.addEventListener('dragstart', e => {
+    if (e.target && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) {
+      e.preventDefault();
+      return;
+    }
+    const row = e.target.closest('.interval-step-edit-row');
+    if (!row || row.getAttribute('draggable') === 'false') {
+      e.preventDefault();
+      return;
+    }
+    const fromIdx = Number(row.dataset.stepIndex);
+    if (Number.isNaN(fromIdx)) return;
+    activeStepDragIndex = fromIdx;
+    row.classList.add('is-dragging');
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      try {
+        e.dataTransfer.setData('text/plain', String(fromIdx));
+      } catch {}
+    }
+  });
+
+  stepsListEl.addEventListener('dragover', e => {
+    if (activeStepDragIndex === null) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    const targetRow = e.target.closest('.interval-step-edit-row');
+    stepsListEl.querySelectorAll('.drag-over-step').forEach(el => el.classList.remove('drag-over-step'));
+    if (targetRow && targetRow.getAttribute('draggable') !== 'false') {
+      const toIdx = Number(targetRow.dataset.stepIndex);
+      if (!Number.isNaN(toIdx) && toIdx !== activeStepDragIndex) {
+        targetRow.classList.add('drag-over-step');
+      }
+    }
+  });
+
+  stepsListEl.addEventListener('drop', e => {
+    let fromIdx = activeStepDragIndex;
+    if (fromIdx === null && e.dataTransfer) {
+      const parsed = Number(e.dataTransfer.getData('text/plain'));
+      if (!Number.isNaN(parsed)) fromIdx = parsed;
+    }
+    if (fromIdx === null) return;
+    e.preventDefault();
+    const targetRow = e.target.closest('.interval-step-edit-row');
+    clearStepDragHighlights();
+    activeStepDragIndex = null;
+    if (!targetRow) return;
+    const toIdx = Number(targetRow.dataset.stepIndex);
+    if (!Number.isNaN(toIdx) && toIdx !== fromIdx) {
+      commitStepReorder(fromIdx, toIdx);
+    }
+  });
+
+  stepsListEl.addEventListener('dragend', () => {
+    clearStepDragHighlights();
+    activeStepDragIndex = null;
+  });
+
+  stepsListEl.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    const handle = e.target.closest('[data-step-drag-handle]');
+    if (!handle || handle.classList.contains('is-disabled')) return;
+    const row = handle.closest('.interval-step-edit-row');
+    if (!row) return;
+    const fromIndex = Number(row.dataset.stepIndex);
+    if (Number.isNaN(fromIndex)) return;
+    pointerStepDrag = { fromIndex, pointerId: e.pointerId };
+    row.classList.add('is-dragging');
+    e.preventDefault();
+    try {
+      handle.setPointerCapture(e.pointerId);
+    } catch {}
+  });
+
+  stepsListEl.addEventListener('pointermove', e => {
+    if (!pointerStepDrag || e.pointerId !== pointerStepDrag.pointerId) return;
+    e.preventDefault();
+    const rect = stepsListEl.getBoundingClientRect();
+    const edgeZone = 32;
+    if (e.clientY < rect.top + edgeZone) {
+      stepsListEl.scrollTop -= 8;
+    } else if (e.clientY > rect.bottom - edgeZone) {
+      stepsListEl.scrollTop += 8;
+    }
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const targetRow = el ? el.closest('.interval-step-edit-row') : null;
+    stepsListEl.querySelectorAll('.drag-over-step').forEach(node => node.classList.remove('drag-over-step'));
+    if (targetRow && targetRow.getAttribute('draggable') !== 'false') {
+      const toIdx = Number(targetRow.dataset.stepIndex);
+      if (!Number.isNaN(toIdx) && toIdx !== pointerStepDrag.fromIndex) {
+        targetRow.classList.add('drag-over-step');
+      }
+    }
+  });
+
+  const finishPointerStepDrag = (e, shouldCommit) => {
+    if (!pointerStepDrag || e.pointerId !== pointerStepDrag.pointerId) return;
+    const { fromIndex } = pointerStepDrag;
+    pointerStepDrag = null;
+    const el = shouldCommit ? document.elementFromPoint(e.clientX, e.clientY) : null;
+    const targetRow = el ? el.closest('.interval-step-edit-row') : null;
+    clearStepDragHighlights();
+    if (shouldCommit && targetRow) {
+      const toIdx = Number(targetRow.dataset.stepIndex);
+      if (!Number.isNaN(toIdx) && toIdx !== fromIndex) {
+        commitStepReorder(fromIndex, toIdx);
+      }
+    }
+  };
+
+  stepsListEl.addEventListener('pointerup', e => finishPointerStepDrag(e, true));
+  stepsListEl.addEventListener('pointercancel', e => finishPointerStepDrag(e, false));
+
+  // Save Timer Mode (Save to Existing vs Save as New), Reset, & Delete
+  const handleResetCurrentTimer = () => {
+    if (timerState.mode === 'calf-stretch' || timerState.workoutTypeKey === 'calf-stretch-timer') {
+      dataService.clearTimerOverride('calf-stretch-timer');
       stopTimerLoop();
       timerState.mode = 'calf-stretch';
+      timerState.hasCountdown = false;
       timerState.countdownDuration = 10;
       timerState.customStepsOverride = null;
       rebuildTimerSteps(true);
       timerState.customizerOpen = true;
       renderTimerModal();
-      showToast('Reset to Calf Stretch timer');
+      showToast('Reset to default Calf Stretch timer');
+      return;
+    }
+    if (timerState.mode === 'saved' && timerState.savedTimerId) {
+      const saved = dataService.getSavedTimerById(timerState.savedTimerId);
+      if (!saved) return;
+      stopTimerLoop();
+      timerState.hasCountdown = Boolean(saved.hasCountdown);
+      timerState.countdownDuration = Math.max(1, Number(saved.countdownDuration) || 10);
+      timerState.customStepsOverride = saved.steps.map(s => ({ ...s }));
+      rebuildTimerSteps(true);
+      timerState.customizerOpen = true;
+      renderTimerModal();
+      showToast(`Reset to saved "${saved.name}"`);
+      return;
+    }
+    if (timerState.mode === 'custom-preset') {
+      dataService.clearTimerOverride(timerState.presetId);
+      stopTimerLoop();
+      timerState.hasCountdown = true;
+      timerState.countdownDuration = 10;
+      timerState.exerciseConfigs = {};
+      timerState.customStepsOverride = null;
+      rebuildTimerSteps(true);
+      timerState.customizerOpen = true;
+      renderTimerModal();
+      updateWorkoutTimerBarUI(dataService.getActiveProfile().activeWorkout);
+      showToast('Reset preset to default');
       return;
     }
     const wkId = dataService.getActiveProfile().activeWorkout?.workout?.id || 'timed-duos-40-20';
-    resetTimerForWorkoutType(wkId);
+    dataService.clearTimerOverride(wkId);
+    resetTimerForWorkoutType(wkId, { ignoreSavedOverride: true });
     timerState.customizerOpen = true;
     renderTimerModal();
     updateWorkoutTimerBarUI(dataService.getActiveProfile().activeWorkout);
     showToast('Reset to stock timer');
+  };
+
+  document.getElementById('resetStockTimerBtn').addEventListener('click', handleResetCurrentTimer);
+  document.getElementById('resetSavedTimerBtn').addEventListener('click', handleResetCurrentTimer);
+
+  document.getElementById('timerSaveModeExistingBtn').addEventListener('click', () => {
+    timerState.saveMode = 'existing';
+    renderTimerSaveBlock(dataService.getActiveProfile().activeWorkout);
   });
+
+  document.getElementById('timerSaveModeNewBtn').addEventListener('click', () => {
+    timerState.saveMode = 'new';
+    renderTimerSaveBlock(dataService.getActiveProfile().activeWorkout);
+    document.getElementById('newSavedTimerNameInput')?.focus();
+  });
+
+  document.getElementById('saveExistingTimerBtn').addEventListener('click', () => {
+    const stepsSnapshot = (timerState.steps || []).map(s => ({ ...s }));
+    if (stepsSnapshot.length === 0) return;
+
+    if (timerState.mode === 'calf-stretch') {
+      dataService.setTimerOverride('calf-stretch-timer', {
+        steps: stepsSnapshot,
+        hasCountdown: timerState.hasCountdown,
+        countdownDuration: timerState.countdownDuration
+      });
+      renderTimerModal();
+      showToast('Saved to Calf Stretch Timer');
+      return;
+    }
+
+    if (timerState.mode === 'saved' && timerState.savedTimerId) {
+      const nameInput = document.getElementById('timerExistingNameInput');
+      const pinCheckbox = document.getElementById('timerExistingPinCheckbox');
+      const newName = (nameInput?.value || '').trim();
+      if (!newName) {
+        nameInput?.focus();
+        showToast('Enter a timer name');
+        return;
+      }
+      const updated = dataService.updateSavedTimer(timerState.savedTimerId, {
+        name: newName,
+        steps: stepsSnapshot,
+        hasCountdown: timerState.hasCountdown,
+        countdownDuration: timerState.countdownDuration,
+        showInSettings: pinCheckbox ? pinCheckbox.checked : true
+      });
+      if (updated) {
+        timerState.savedTimerName = updated.name;
+        timerState.customStepsOverride = updated.steps.map(s => ({ ...s }));
+        populateCustomTimerPresetsSelect();
+        renderSavedTimersInSettings();
+        renderTimerModal();
+        showToast(`Saved "${updated.name}"`);
+      }
+      return;
+    }
+
+    if (timerState.mode === 'custom-preset') {
+      dataService.setTimerOverride(timerState.presetId, {
+        steps: stepsSnapshot,
+        hasCountdown: timerState.hasCountdown,
+        countdownDuration: timerState.countdownDuration,
+        exerciseConfigs: structuredClone(timerState.exerciseConfigs || {})
+      });
+      renderTimerModal();
+      showToast('Saved preset changes');
+      return;
+    }
+
+    const wkState = dataService.getActiveProfile().activeWorkout;
+    const wkId = wkState?.workout?.id || 'timed-duos-40-20';
+    const wkName = wkState?.workout?.name || 'workout timer';
+    dataService.setTimerOverride(wkId, {
+      steps: timerState.customStepsOverride ? stepsSnapshot : null,
+      hasCountdown: timerState.hasCountdown,
+      countdownDuration: timerState.countdownDuration,
+      exerciseConfigs: structuredClone(timerState.exerciseConfigs || {})
+    });
+    renderTimerModal();
+    showToast(`Saved to ${wkName}`);
+  });
+
+  const handleSaveNewTimer = () => {
+    const nameInput = document.getElementById('newSavedTimerNameInput');
+    const pinCheckbox = document.getElementById('newSavedTimerPinCheckbox');
+    const name = (nameInput?.value || '').trim();
+    if (!name) {
+      nameInput?.focus();
+      showToast('Enter a name for the new timer');
+      return;
+    }
+    const stepsSnapshot = (timerState.steps || []).map(s => ({ ...s }));
+    if (stepsSnapshot.length === 0) return;
+
+    const created = dataService.addSavedTimer({
+      name,
+      steps: stepsSnapshot,
+      hasCountdown: timerState.hasCountdown,
+      countdownDuration: timerState.countdownDuration,
+      showInSettings: pinCheckbox ? pinCheckbox.checked : true
+    });
+    if (!created) return;
+
+    timerState.workoutTypeKey = `saved-timer:${created.id}`;
+    timerState.mode = 'saved';
+    timerState.savedTimerId = created.id;
+    timerState.savedTimerName = created.name;
+    timerState.saveMode = 'existing';
+    timerState.customStepsOverride = created.steps.map(s => ({ ...s }));
+    if (nameInput) nameInput.value = '';
+    populateCustomTimerPresetsSelect();
+    renderSavedTimersInSettings();
+    rebuildTimerSteps(true);
+    renderTimerModal();
+    showToast(`Saved "${created.name}"`);
+  };
+
+  document.getElementById('saveNewTimerBtn').addEventListener('click', handleSaveNewTimer);
+  document.getElementById('newSavedTimerNameInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSaveNewTimer();
+    }
+  });
+
+  let deleteCurrentConfirmTimer = null;
+  document.getElementById('deleteCurrentSavedTimerBtn').addEventListener('click', e => {
+    const btn = e.currentTarget;
+    if (timerState.mode !== 'saved' || !timerState.savedTimerId) return;
+    if (btn.dataset.confirmDelete !== 'true') {
+      btn.dataset.confirmDelete = 'true';
+      btn.classList.add('is-confirming');
+      btn.textContent = 'Confirm Delete';
+      clearTimeout(deleteCurrentConfirmTimer);
+      deleteCurrentConfirmTimer = setTimeout(() => {
+        delete btn.dataset.confirmDelete;
+        btn.classList.remove('is-confirming');
+        btn.textContent = 'Delete';
+      }, 4000);
+      return;
+    }
+    clearTimeout(deleteCurrentConfirmTimer);
+    const saved = dataService.getSavedTimerById(timerState.savedTimerId);
+    const deletedName = saved?.name || timerState.savedTimerName || 'timer';
+    dataService.deleteSavedTimer(timerState.savedTimerId);
+    timerState.workoutTypeKey = null;
+    timerState.savedTimerId = null;
+    timerState.savedTimerName = '';
+    timerState.mode = 'stock';
+    timerState.customStepsOverride = null;
+    populateCustomTimerPresetsSelect();
+    renderSavedTimersInSettings();
+    closeTimerModal();
+    showToast(`Deleted "${deletedName}"`);
+  });
+
+  const savedTimersSettingsList = document.getElementById('savedTimersSettingsList');
+  if (savedTimersSettingsList) {
+    savedTimersSettingsList.addEventListener('click', e => {
+      const openBtn = e.target.closest('[data-action="open-saved-timer"]');
+      if (openBtn) {
+        const id = openBtn.getAttribute('data-saved-timer-id');
+        if (id) openSavedTimer(id);
+        return;
+      }
+      const delBtn = e.target.closest('[data-action="delete-saved-timer"]');
+      if (delBtn) {
+        const id = delBtn.getAttribute('data-saved-timer-id');
+        if (!id) return;
+        if (delBtn.dataset.confirmDelete !== 'true') {
+          delBtn.dataset.confirmDelete = 'true';
+          delBtn.classList.add('is-confirming');
+          delBtn.textContent = 'Delete?';
+          setTimeout(() => {
+            if (delBtn.isConnected) {
+              delete delBtn.dataset.confirmDelete;
+              delBtn.classList.remove('is-confirming');
+              delBtn.textContent = '✕';
+            }
+          }, 4000);
+          return;
+        }
+        const saved = dataService.getSavedTimerById(id);
+        const deletedName = saved?.name || 'timer';
+        dataService.deleteSavedTimer(id);
+        if (timerState.mode === 'saved' && timerState.savedTimerId === id) {
+          timerState.workoutTypeKey = null;
+          timerState.savedTimerId = null;
+          timerState.mode = 'stock';
+        }
+        populateCustomTimerPresetsSelect();
+        renderSavedTimersInSettings();
+        showToast(`Deleted "${deletedName}"`);
+      }
+    });
+  }
 
   // Hyperlink click on Workout Type opens Workout Format guide
   els.workoutTitleBtn.addEventListener('click', e => {
