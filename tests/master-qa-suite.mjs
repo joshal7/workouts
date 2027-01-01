@@ -2292,6 +2292,7 @@ async function runBrowserCDPTests(wsUrl) {
             oscillatorStarts: 0,
             voiceBufferStarts: 0,
             htmlMediaPlays: 0,
+            speechSynthesisCalls: 0,
             mediaSessionHijacked: false,
             externalPlayer: {
               playing: false,
@@ -2343,6 +2344,14 @@ async function runBrowserCDPTests(wsUrl) {
 
           const origOscStart = OscillatorNode.prototype.start;
           const origBufStart = AudioBufferSourceNode.prototype.start;
+          const origSpeechSpeak = window.speechSynthesis?.speak?.bind(window.speechSynthesis);
+          if (window.speechSynthesis) {
+            window.speechSynthesis.speak = function (...args) {
+              env.speechSynthesisCalls += 1;
+              env.externalPlayer.interrupt('speech-synthesis-speak');
+              return origSpeechSpeak ? origSpeechSpeak(...args) : undefined;
+            };
+          }
           const origMediaPlay = HTMLMediaElement.prototype.play;
           const origHiddenDesc = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden');
           const origVisDesc = Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState');
@@ -2472,13 +2481,66 @@ async function runBrowserCDPTests(wsUrl) {
             document.getElementById('closeTimerModalBtn').click();
 
             // 1e) Settings Easter Egg: Calf Stretch Timer (immediate 30s work-start with 0s countdown)
+            // Also verify transition into "Low Back" uses ambient WebAudio speech pack (0 speechSynthesis calls, 0 pauses)
             document.getElementById('settingsBtn').click();
             document.getElementById('openCalfStretchTimerBtn').click();
             document.getElementById('timerStartPauseBtn').click();
             await wait(100);
             const unpausedInCalfStretch = ts.isRunning && env.externalPlayer.playing && !env.externalPlayer.pausedByConflict;
             document.getElementById('timerStartPauseBtn').click();
-            document.getElementById('closeTimerModalBtn').click();
+
+            // Jump to Step 3 (L Soleus, right before Low Back at Step 4) and trigger "Low Back in"
+            document.querySelector('[data-action="jump-timer-step"][data-step-index="3"]').click();
+            const voiceBeforeLowBack = env.voiceBufferStarts;
+            ts.remainingSeconds = 4;
+            ts.remainingMs = 3950;
+            document.getElementById('timerStartPauseBtn').click();
+            await wait(160);
+            const lowBackPlayedOnWebAudio =
+              env.voiceBufferStarts > voiceBeforeLowBack &&
+              env.speechSynthesisCalls === 0 &&
+              env.externalPlayer.playing &&
+              !env.externalPlayer.pausedByConflict;
+            document.getElementById('timerStartPauseBtn').click();
+
+            // 1f) Custom saved timer with an unbaked custom label ("Hip Flexor") + pause -> switch podcast -> resume
+            document.getElementById('toggleTimerCustomizerBtn').click();
+            const s1Input = document.querySelector('#customIntervalStepsList [data-step-field="exerciseName"][data-step-index="1"]');
+            s1Input.value = 'Hip Flexor';
+            s1Input.dispatchEvent(new Event('change', { bubbles: true }));
+            document.getElementById('timerSaveModeNewBtn').click();
+            document.getElementById('newSavedTimerNameInput').value = 'Temp Audio Test';
+            document.getElementById('saveNewTimerBtn').click();
+            document.getElementById('applyTimerCustomizationBtn').click();
+            const voiceBeforeCustom = env.voiceBufferStarts;
+            ts.remainingSeconds = 4;
+            ts.remainingMs = 3950;
+            document.getElementById('timerStartPauseBtn').click();
+            await wait(160);
+            const customLabelPlayedSafely =
+              env.voiceBufferStarts > voiceBeforeCustom &&
+              env.speechSynthesisCalls === 0 &&
+              env.externalPlayer.playing &&
+              !env.externalPlayer.pausedByConflict;
+            // Pause timer, switch to a new podcast, return, and resume
+            document.getElementById('timerStartPauseBtn').click();
+            env.externalPlayer.pause();
+            setAppHidden(true);
+            env.externalPlayer.start();
+            setAppHidden(false);
+            await wait(40);
+            document.getElementById('timerStartPauseBtn').click();
+            await wait(80);
+            const pauseSwitchPodcastResumeClean =
+              ts.isRunning &&
+              env.externalPlayer.playing &&
+              !env.externalPlayer.pausedByConflict &&
+              env.speechSynthesisCalls === 0;
+            document.getElementById('timerStartPauseBtn').click();
+            // Clean up temp saved timer
+            document.getElementById('toggleTimerCustomizerBtn').click();
+            document.getElementById('deleteCurrentSavedTimerBtn').click();
+            document.getElementById('deleteCurrentSavedTimerBtn').click();
 
             // Restore Timed Duos (40/20)
             typeSelect.value = 'Timed Duos (40/20)';
@@ -2495,6 +2557,10 @@ async function runBrowserCDPTests(wsUrl) {
               unpausedInPyramidTransition,
               unpausedInCustomPreset,
               unpausedInCalfStretch,
+              lowBackPlayedOnWebAudio,
+              customLabelPlayedSafely,
+              pauseSwitchPodcastResumeClean,
+              zeroSpeechSynthesisCalls: env.speechSynthesisCalls === 0,
               playedVoiceAndDing:
                 env.oscillatorStarts > oscBefore1b && env.voiceBufferStarts > voiceBefore1b
             };
@@ -2800,6 +2866,9 @@ async function runBrowserCDPTests(wsUrl) {
             OscillatorNode.prototype.start = origOscStart;
             AudioBufferSourceNode.prototype.start = origBufStart;
             HTMLMediaElement.prototype.play = origMediaPlay;
+            if (window.speechSynthesis && origSpeechSpeak) {
+              window.speechSynthesis.speak = origSpeechSpeak;
+            }
             delete navigator.audioSession;
           }
 
@@ -2822,6 +2891,10 @@ async function runBrowserCDPTests(wsUrl) {
           !m1.unpausedInPyramidTransition ||
           !m1.unpausedInCustomPreset ||
           !m1.unpausedInCalfStretch ||
+          !m1.lowBackPlayedOnWebAudio ||
+          !m1.customLabelPlayedSafely ||
+          !m1.pauseSwitchPodcastResumeClean ||
+          !m1.zeroSpeechSynthesisCalls ||
           !m1.playedVoiceAndDing ||
           !m2.bothRunningAfterStartMidWork ||
           !m2.restChimeWokeFromSuspend ||
@@ -2952,6 +3025,14 @@ async function runBrowserCDPTests(wsUrl) {
           document.getElementById('settingsBtn').click();
           const settingsModal = document.getElementById('settingsModal');
           const qaLink = settingsModal.querySelector('.qa-link-block a');
+          const timerCard = document.getElementById('settingsTimerCard');
+          const timerCardValid = Boolean(
+            timerCard &&
+              timerCard.classList.contains('settings-block') &&
+              timerCard.querySelector('h3')?.innerText.trim() === 'Timer' &&
+              timerCard.querySelector('#openCalfStretchTimerBtn') &&
+              timerCard.querySelector('#savedTimersSettingsList')
+          );
           const calfBtn = document.getElementById('openCalfStretchTimerBtn');
           const qaRect = qaLink.getBoundingClientRect();
           const calfRect = calfBtn.getBoundingClientRect();
@@ -3079,6 +3160,7 @@ async function runBrowserCDPTests(wsUrl) {
 
           return {
             buttonBelowQaLink,
+            timerCardValid,
             buttonText,
             settingsClosed,
             timerOpen,
@@ -3124,6 +3206,7 @@ async function runBrowserCDPTests(wsUrl) {
         ];
         if (
           !calfStretchCheck.buttonBelowQaLink ||
+          !calfStretchCheck.timerCardValid ||
           calfStretchCheck.buttonText !== 'Calf Stretch Timer' ||
           !calfStretchCheck.settingsClosed ||
           !calfStretchCheck.timerOpen ||

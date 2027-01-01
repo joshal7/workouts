@@ -1,4 +1,4 @@
-import { DataService } from './services/dataService.js?v=36';
+import { DataService } from './services/dataService.js?v=37';
 import {
   FOCUS_SNAP_STEPS,
   DEFAULT_FOCUS_WEIGHTS,
@@ -59,14 +59,13 @@ import {
   getStepStartSoundType,
   shouldPlaySteadyTransitionPulse,
   formatExerciseNameForSpeech,
-  estimateSpeechDurationMs,
   getTransitionPulseGainScale,
   buildStepSpeechPlan,
   isRemainingMsInDuckWindow,
   applySpeechPresenceGain,
   resolveSpeechPcmSamples,
   computeTimelineTargetScrollLeft
-} from './engine/timerEngine.js?v=36';
+} from './engine/timerEngine.js?v=37';
 
 const dataService = new DataService();
 
@@ -297,7 +296,7 @@ async function bootstrap() {
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=36', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=37', { updateViaCache: 'none' }).then(reg => {
       reg.update().catch(() => {});
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
@@ -1713,6 +1712,7 @@ let speechPackMeta = null;
 const speechPcmMap = new Map();
 const speechAudioBufferCache = new WeakMap();
 const attachedAudioContexts = new WeakSet();
+let audioSessionListenerAttached = false;
 let speechPackLoadPromise = null;
 let lastTimerLoopTickWallMs = 0;
 let lastExpectedRemainingMs = null;
@@ -1763,6 +1763,17 @@ function isDocumentHidden() {
 function configureAmbientAudioSession() {
   try {
     if (hasNavigatorAudioSession()) {
+      if (!audioSessionListenerAttached && typeof navigator.audioSession.addEventListener === 'function') {
+        audioSessionListenerAttached = true;
+        navigator.audioSession.addEventListener('statechange', () => {
+          try {
+            if (navigator.audioSession.type !== 'ambient') {
+              navigator.audioSession.type = 'ambient';
+            }
+            timerState.audioSessionType = navigator.audioSession.type || 'ambient';
+          } catch {}
+        });
+      }
       if (navigator.audioSession.type !== 'ambient') {
         navigator.audioSession.type = 'ambient';
       }
@@ -1775,19 +1786,38 @@ function configureAmbientAudioSession() {
   }
 }
 
+function findSpeechPackClipMeta(key) {
+  if (!key || !speechPackMeta?.clips) return null;
+  if (speechPackMeta.clips[key]) return speechPackMeta.clips[key];
+  const lower = key.toLowerCase();
+  for (const [k, v] of Object.entries(speechPackMeta.clips)) {
+    if (k.toLowerCase() === lower) return v;
+  }
+  return null;
+}
+
 function getExactSpeechClipDurationMs(spokenText) {
   if (!spokenText || !speechPackMeta?.clips) return null;
   const formatted = formatExerciseNameForSpeech(spokenText);
-  const direct = speechPackMeta.clips[formatted];
+  const direct = findSpeechPackClipMeta(formatted);
   if (direct && typeof direct.durationMs === 'number') {
     return direct.durationMs;
   }
-  if (formatted.endsWith(' in')) {
-    const base = formatted.slice(0, -3).trim();
-    const baseClip = speechPackMeta.clips[base];
-    const inClip = speechPackMeta.clips['in'];
+  if (/\s+in$/i.test(formatted)) {
+    const base = formatted.replace(/\s+in$/i, '').trim();
+    const baseClip = findSpeechPackClipMeta(base);
+    const inClip = findSpeechPackClipMeta('in');
     if (baseClip && inClip) {
       return baseClip.durationMs + 45 + inClip.durationMs;
+    }
+    const nextInClip = findSpeechPackClipMeta('Next in');
+    if (nextInClip && typeof nextInClip.durationMs === 'number') {
+      return nextInClip.durationMs;
+    }
+  } else {
+    const nextClip = findSpeechPackClipMeta('Next');
+    if (nextClip && typeof nextClip.durationMs === 'number') {
+      return nextClip.durationMs;
     }
   }
   return null;
@@ -1799,11 +1829,11 @@ function loadAndDecodeSpeechPack() {
 
   speechPackLoadPromise = (async () => {
     try {
-      // Versioned query (?v=35) allows both Safari SW cache AND Chrome iOS (CriOS WKWebView) HTTP disk cache
+      // Versioned query (?v=37) allows both Safari SW cache AND Chrome iOS (CriOS WKWebView) HTTP disk cache
       // to reuse the neural 24kHz voice pack locally without re-downloading over cellular every visit
       const [metaRes, audioRes] = await Promise.all([
-        fetch('./data/speech-pack.json?v=35'),
-        fetch('./data/speech-pack.m4a?v=35')
+        fetch('./data/speech-pack.json?v=37'),
+        fetch('./data/speech-pack.m4a?v=37')
       ]);
       if (!metaRes.ok || !audioRes.ok) return false;
 
@@ -2042,7 +2072,7 @@ async function handleAudioRouteChange(reason = 'devicechange', { simulateStalled
     return true;
   }
 
-  if (!timerState.isRunning) {
+  if (!timerState.isRunning || isDocumentHidden()) {
     audioCtxNeedsGestureRebuild = true;
     suspendAudioContextNow();
     return true;
@@ -2152,6 +2182,9 @@ function armWebAudioClockWatchdog(ctx, replayOnWebAudioFn) {
 }
 
 function resumeContextForCue(ctx, onReady, { allowWhenStopped = false } = {}) {
+  if (isDocumentHidden() && ctx.state !== 'running') {
+    return;
+  }
   const epoch = audioLifecycleEpoch;
   const invokeIfValid = () => {
     if (epoch !== audioLifecycleEpoch) return;
@@ -2164,6 +2197,8 @@ function resumeContextForCue(ctx, onReady, { allowWhenStopped = false } = {}) {
     const delay = simulatedDelayedResumeMs;
     setTimeout(() => {
       if (epoch !== audioLifecycleEpoch || (!timerState.isRunning && !allowWhenStopped)) return;
+      if (isDocumentHidden() && ctx.state !== 'running') return;
+      configureAmbientAudioSession();
       try {
         const p = ctx.resume();
         if (p && typeof p.then === 'function') {
@@ -2176,6 +2211,7 @@ function resumeContextForCue(ctx, onReady, { allowWhenStopped = false } = {}) {
     return;
   }
 
+  configureAmbientAudioSession();
   try {
     const p = ctx.resume();
     if (p && typeof p.then === 'function') {
@@ -2186,26 +2222,9 @@ function resumeContextForCue(ctx, onReady, { allowWhenStopped = false } = {}) {
   } catch {}
 }
 
-function hasUnbakedCustomSpeechStep() {
-  if (!speechPackMeta?.clips) return false;
-  for (const s of timerState.steps || []) {
-    if ((s.type === 'work' || s.type === 'rest') && s.exerciseName) {
-      const key = formatExerciseNameForSpeech(s.type === 'rest' ? 'Rest' : s.exerciseName);
-      if (!speechPackMeta.clips[key]) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
 function unlockAudioFromUserGesture() {
   configureAmbientAudioSession();
   ensureSharedAudioContext({ fromUserGesture: true });
-  // Only unlock Web Speech API if the user typed a custom write-in label not in the 24kHz WebAudio pack
-  if (dataService.isSpokenExerciseNamesEnabled() && hasUnbakedCustomSpeechStep()) {
-    unlockSpeechSynthesisFromGesture();
-  }
 }
 
 async function requestScreenWakeLock() {
@@ -2291,8 +2310,6 @@ function scheduleSoundProfileOnContext(ctx, profile, startAtContextTime, gainSca
   }
 }
 
-let speechGestureUnlocked = false;
-
 function resetActiveStepSpeechState() {
   timerState.activeStepSpeech = null;
   timerState.consecutiveDuckedPulses = 0;
@@ -2314,32 +2331,6 @@ function cancelTimerSpeech() {
   timerState.speechDuckUntilWallMs = 0;
   timerState.consecutiveDuckedPulses = 0;
   cancelActiveWebAudioSpeech();
-  try {
-    if (
-      typeof window !== 'undefined' &&
-      window.speechSynthesis &&
-      (window.speechSynthesis.speaking || window.speechSynthesis.pending)
-    ) {
-      window.speechSynthesis.cancel();
-    }
-  } catch {}
-}
-
-function unlockSpeechSynthesisFromGesture() {
-  if (!dataService.isSpokenExerciseNamesEnabled() || speechGestureUnlocked) return;
-  try {
-    if (
-      typeof window !== 'undefined' &&
-      window.speechSynthesis &&
-      typeof window.SpeechSynthesisUtterance === 'function'
-    ) {
-      const warm = new window.SpeechSynthesisUtterance(' ');
-      warm.volume = 0;
-      warm.rate = 2;
-      window.speechSynthesis.speak(warm);
-      speechGestureUnlocked = true;
-    }
-  } catch {}
 }
 
 function getOrCreateSpeechAudioBuffer(ctx, spokenText, pcmInt16) {
@@ -2455,36 +2446,6 @@ function ensureStepSpeechTracker(stepIndex) {
   return timerState.activeStepSpeech;
 }
 
-let cachedPreferredVoice = null;
-
-function pickPreferredSpeechSynthesisVoice() {
-  if (cachedPreferredVoice) return cachedPreferredVoice;
-  try {
-    if (typeof window === 'undefined' || !window.speechSynthesis?.getVoices) return null;
-    const voices = window.speechSynthesis.getVoices() || [];
-    const enVoices = voices.filter(v => /^en(-|_)/i.test(v.lang || ''));
-    if (enVoices.length === 0) return null;
-
-    const scoreVoice = v => {
-      const id = `${v.name || ''} ${v.voiceURI || ''}`;
-      let score = /^en[-_]US/i.test(v.lang || '') ? 40 : 15;
-      if (/siri|natural|neural|premium|enhanced/i.test(id)) score += 60;
-      if (/ava|zoe|allison|samantha/i.test(id)) score += 20;
-      if (/compact|albert|bad news|bahh|bells|boing|bubbles|cellos|jester|organ|trinoids|whisper|zarvox/i.test(id)) {
-        score -= 80;
-      }
-      if (v.localService) score += 5;
-      return score;
-    };
-
-    enVoices.sort((a, b) => scoreVoice(b) - scoreVoice(a));
-    cachedPreferredVoice = enVoices[0] || null;
-    return cachedPreferredVoice;
-  } catch {
-    return null;
-  }
-}
-
 function speakTimerCue(cue, stepIndex, { logOnly = false } = {}) {
   timerState.speechLog.push({
     id: cue.id,
@@ -2511,48 +2472,15 @@ function speakTimerCue(cue, stepIndex, { logOnly = false } = {}) {
     return;
   }
 
-  // Fallback strictly for custom user-entered interval labels not in speechPack
-  configureAmbientAudioSession();
-  try {
-    if (
-      typeof window !== 'undefined' &&
-      window.speechSynthesis &&
-      typeof window.SpeechSynthesisUtterance === 'function'
-    ) {
-      const utter = new window.SpeechSynthesisUtterance(cue.text);
-      const preferredVoice = pickPreferredSpeechSynthesisVoice();
-      if (preferredVoice) {
-        utter.voice = preferredVoice;
-      }
-      utter.volume = 1.0;
-      utter.rate = cue.kind === 'countdown-digit' ? 1.06 : 1.0;
-
-      const startedRef = { t0: Date.now() };
-      utter.onstart = () => {
-        startedRef.t0 = Date.now();
-      };
-      utter.onend = () => {
-        const elapsed = Date.now() - startedRef.t0;
-        if (
-          (cue.kind === 'exercise-name' || cue.kind === 'exercise-intro') &&
-          elapsed >= Math.max(300, cue.estimatedDurationMs * 0.45) &&
-          elapsed <= 8000
-        ) {
-          const baseUnscaled = estimateSpeechDurationMs(cue.text, { rate: 1.0, calibration: 1.0 });
-          if (baseUnscaled > 0) {
-            const observedRatio = Math.max(0.75, Math.min(1.45, elapsed / baseUnscaled));
-            timerState.speechRateCalibration =
-              0.7 * timerState.speechRateCalibration + 0.3 * observedRatio;
-          }
-          if (cue.kind === 'exercise-name' && timerState.speechDuckUntilWallMs > Date.now()) {
-            timerState.speechDuckUntilWallMs = Date.now();
-          }
-        }
-      };
-
-      window.speechSynthesis.speak(utter);
-    }
-  } catch {}
+  // Fallback for custom user-entered labels not baked into the 24kHz neural speech pack:
+  // Never call Web Speech API (AVSpeechSynthesizer ignores navigator.audioSession.type = 'ambient'
+  // on iOS/AirPods, pausing podcasts/audiobooks and producing mismatched system audio).
+  // Instead, speak "Next in" / "Next" via ambient WebAudio when available.
+  if (cue.kind === 'exercise-intro') {
+    playSpeechPcmOnWebAudio({ ...cue, text: 'Next in' }, stepIndex);
+  } else if (cue.kind === 'exercise-name') {
+    playSpeechPcmOnWebAudio({ ...cue, text: 'Next' }, stepIndex);
+  }
 }
 
 function evaluateStepSpeechAtCurrentTime({ logOnly = false } = {}) {
@@ -2802,6 +2730,12 @@ function advanceTimerToNow() {
 function handleAppLifecycleSync() {
   if (!isDocumentHidden()) {
     configureAmbientAudioSession();
+  } else if (
+    Date.now() >= audioActiveUntilWallMs &&
+    !activeSpeechBufferSource &&
+    activeOscillatorNodes.size === 0
+  ) {
+    suspendAudioContextNow();
   }
   if (!timerState.isRunning) return;
 
@@ -3475,6 +3409,7 @@ function renderSelectExercisesModalContent() {
 }
 
 function openSettingsModal() {
+  configureAmbientAudioSession();
   currentExclusionMuscleFilter = 'All';
   currentExclusionEquipmentFilter = 'All';
   renderSettingsModalContent();

@@ -2,8 +2,8 @@
   "version": 2,
   "voice": "en-US-AvaNeural",
   "sampleRate": 24000,
-  "totalDurationSec": 383.821,
-  "clipCount": 206,
+  "totalDurationSec": 387.307,
+  "clipCount": 210,
   "clips": {
     "1": {
       "offsetSec": 1.3469,
@@ -37,1001 +37,1021 @@
     },
     "3 Stop Pushups": {
       "offsetSec": 7.2305,
-      "durationSec": 1.3031,
-      "durationMs": 1303
+      "durationSec": 1.3013,
+      "durationMs": 1301
     },
     "3 Stop Pushups in": {
-      "offsetSec": 8.6135,
+      "offsetSec": 8.6118,
       "durationSec": 1.6918,
       "durationMs": 1692
     },
     "3 way V ups": {
-      "offsetSec": 10.3854,
-      "durationSec": 1.0774,
-      "durationMs": 1077
+      "offsetSec": 10.3836,
+      "durationSec": 1.1015,
+      "durationMs": 1102
     },
     "3 way V ups in": {
-      "offsetSec": 11.5427,
-      "durationSec": 1.4509,
-      "durationMs": 1451
+      "offsetSec": 11.5651,
+      "durationSec": 1.4526,
+      "durationMs": 1453
     },
     "Ab Wheel or Roller": {
-      "offsetSec": 13.0737,
+      "offsetSec": 13.0977,
       "durationSec": 1.3817,
       "durationMs": 1382
     },
     "Ab Wheel or Roller in": {
-      "offsetSec": 14.5354,
+      "offsetSec": 14.5594,
       "durationSec": 1.6815,
       "durationMs": 1681
     },
     "Alternating glute bridge and butterflies with band": {
-      "offsetSec": 16.2968,
+      "offsetSec": 16.3208,
       "durationSec": 2.9446,
       "durationMs": 2945
     },
     "Alternating glute bridge and butterflies with band in": {
-      "offsetSec": 19.3214,
+      "offsetSec": 19.3454,
       "durationSec": 3.3872,
       "durationMs": 3387
     },
     "Arnold Press": {
-      "offsetSec": 22.7887,
-      "durationSec": 1.002,
+      "offsetSec": 22.8127,
+      "durationSec": 1.0018,
       "durationMs": 1002
     },
     "Arnold Press in": {
-      "offsetSec": 23.8707,
+      "offsetSec": 23.8945,
       "durationSec": 1.3615,
       "durationMs": 1361
     },
     "Band Straight-Arm Lat Pulldowns": {
-      "offsetSec": 25.3122,
+      "offsetSec": 25.336,
       "durationSec": 1.7737,
       "durationMs": 1774
     },
     "Band Straight-Arm Lat Pulldowns in": {
-      "offsetSec": 27.1659,
+      "offsetSec": 27.1897,
       "durationSec": 2.2201,
       "durationMs": 2220
     },
     "Band Walks (Lateral and Monster)": {
-      "offsetSec": 29.466,
+      "offsetSec": 29.4898,
       "durationSec": 2.0426,
       "durationMs": 2043
     },
     "Band Walks (Lateral and Monster) in": {
-      "offsetSec": 31.5886,
+      "offsetSec": 31.6124,
       "durationSec": 2.7999,
       "durationMs": 2800
     },
     "Band leg kick backs and diagonals": {
-      "offsetSec": 34.4685,
+      "offsetSec": 34.4922,
       "durationSec": 2.0555,
       "durationMs": 2056
     },
     "Band leg kick backs and diagonals in": {
-      "offsetSec": 36.604,
+      "offsetSec": 36.6278,
       "durationSec": 2.4363,
       "durationMs": 2436
     },
     "Banded Pallof Anti-Rotation Press": {
-      "offsetSec": 39.1203,
+      "offsetSec": 39.1441,
       "durationSec": 2.2101,
       "durationMs": 2210
     },
     "Banded Pallof Anti-Rotation Press in": {
-      "offsetSec": 41.4104,
+      "offsetSec": 41.4342,
       "durationSec": 2.7736,
       "durationMs": 2774
     },
     "Barbell Bent-Over or Pendlay Row": {
-      "offsetSec": 44.264,
+      "offsetSec": 44.2878,
       "durationSec": 1.9189,
       "durationMs": 1919
     },
     "Barbell Bent-Over or Pendlay Row in": {
-      "offsetSec": 46.263,
+      "offsetSec": 46.2867,
       "durationSec": 2.4882,
       "durationMs": 2488
     },
     "Barbell Deadlift (Conventional or Sumo)": {
-      "offsetSec": 48.8311,
+      "offsetSec": 48.8549,
       "durationSec": 2.4752,
       "durationMs": 2475
     },
     "Barbell Deadlift (Conventional or Sumo) in": {
-      "offsetSec": 51.3863,
+      "offsetSec": 51.4101,
       "durationSec": 3.1586,
       "durationMs": 3159
     },
     "Barbell Hip Thrust on Bench": {
-      "offsetSec": 54.6249,
-      "durationSec": 1.7505,
-      "durationMs": 1751
+      "offsetSec": 54.6487,
+      "durationSec": 1.7521,
+      "durationMs": 1752
     },
     "Barbell Hip Thrust on Bench in": {
-      "offsetSec": 56.4554,
+      "offsetSec": 56.4808,
       "durationSec": 2.0674,
       "durationMs": 2067
     },
     "Barbell Overhead Push Press": {
-      "offsetSec": 58.6028,
+      "offsetSec": 58.6281,
       "durationSec": 1.6474,
       "durationMs": 1647
     },
     "Barbell Overhead Push Press in": {
-      "offsetSec": 60.3302,
+      "offsetSec": 60.3555,
       "durationSec": 2.0446,
       "durationMs": 2045
     },
     "Barbell Romanian Deadlift (RDL)": {
-      "offsetSec": 62.4547,
+      "offsetSec": 62.4801,
       "durationSec": 2.1938,
       "durationMs": 2194
     },
     "Barbell Romanian Deadlift (RDL) in": {
-      "offsetSec": 64.7285,
+      "offsetSec": 64.7539,
       "durationSec": 3.1803,
       "durationMs": 3180
     },
     "Barbell or Goblet Squats": {
-      "offsetSec": 67.9888,
+      "offsetSec": 68.0142,
       "durationSec": 1.7161,
       "durationMs": 1716
     },
     "Barbell or Goblet Squats in": {
-      "offsetSec": 69.7849,
+      "offsetSec": 69.8103,
       "durationSec": 1.9656,
       "durationMs": 1966
     },
     "Barbell or Heavy Band Good Mornings": {
-      "offsetSec": 71.8305,
+      "offsetSec": 71.8559,
       "durationSec": 2.1537,
       "durationMs": 2154
     },
     "Barbell or Heavy Band Good Mornings in": {
-      "offsetSec": 74.0642,
+      "offsetSec": 74.0895,
       "durationSec": 2.4558,
       "durationMs": 2456
     },
     "Bear crawls": {
-      "offsetSec": 76.6,
+      "offsetSec": 76.6253,
       "durationSec": 0.7967,
       "durationMs": 797
     },
     "Bear crawls in": {
-      "offsetSec": 77.4767,
+      "offsetSec": 77.502,
       "durationSec": 1.2118,
       "durationMs": 1212
     },
     "Bench Press": {
-      "offsetSec": 78.7685,
+      "offsetSec": 78.7938,
       "durationSec": 0.8227,
       "durationMs": 823
     },
     "Bench Press in": {
-      "offsetSec": 79.6713,
-      "durationSec": 1.1628,
+      "offsetSec": 79.6966,
+      "durationSec": 1.1633,
       "durationMs": 1163
     },
     "Bicycle crunches": {
-      "offsetSec": 80.9141,
+      "offsetSec": 80.9399,
       "durationSec": 1.2191,
       "durationMs": 1219
     },
     "Bicycle crunches in": {
-      "offsetSec": 82.2132,
+      "offsetSec": 82.239,
       "durationSec": 1.6292,
       "durationMs": 1629
     },
     "Burpees": {
-      "offsetSec": 83.9223,
-      "durationSec": 0.7352,
+      "offsetSec": 83.9482,
+      "durationSec": 0.7354,
       "durationMs": 735
     },
     "Burpees in": {
-      "offsetSec": 84.7375,
-      "durationSec": 0.9883,
+      "offsetSec": 84.7635,
+      "durationSec": 0.9885,
       "durationMs": 988
     },
     "Chair Dips": {
-      "offsetSec": 85.8058,
+      "offsetSec": 85.832,
       "durationSec": 0.8515,
       "durationMs": 851
     },
     "Chair Dips in": {
-      "offsetSec": 86.7373,
+      "offsetSec": 86.7635,
       "durationSec": 1.2255,
       "durationMs": 1226
     },
     "Cheerleaders": {
-      "offsetSec": 88.0428,
-      "durationSec": 0.9506,
-      "durationMs": 951
+      "offsetSec": 88.069,
+      "durationSec": 0.9504,
+      "durationMs": 950
     },
     "Cheerleaders in": {
-      "offsetSec": 89.0734,
+      "offsetSec": 89.0994,
       "durationSec": 1.4094,
       "durationMs": 1409
     },
     "Chest Flys": {
-      "offsetSec": 90.5627,
-      "durationSec": 0.9537,
-      "durationMs": 954
+      "offsetSec": 90.5888,
+      "durationSec": 0.9533,
+      "durationMs": 953
     },
     "Chest Flys in": {
-      "offsetSec": 91.5965,
-      "durationSec": 1.2959,
-      "durationMs": 1296
+      "offsetSec": 91.6221,
+      "durationSec": 1.2912,
+      "durationMs": 1291
     },
     "Chest Press 6-6-6": {
-      "offsetSec": 92.9723,
+      "offsetSec": 92.9933,
       "durationSec": 2.0456,
       "durationMs": 2046
     },
     "Chest Press 6-6-6 in": {
-      "offsetSec": 95.098,
+      "offsetSec": 95.1189,
       "durationSec": 3.2824,
       "durationMs": 3282
     },
     "Chest-Supported Incline Bench Dumbbell Row": {
-      "offsetSec": 98.4604,
+      "offsetSec": 98.4813,
       "durationSec": 2.3451,
       "durationMs": 2345
     },
     "Chest-Supported Incline Bench Dumbbell Row in": {
-      "offsetSec": 100.8855,
+      "offsetSec": 100.9064,
       "durationSec": 2.8733,
       "durationMs": 2873
     },
     "Chin-ups": {
-      "offsetSec": 103.8388,
+      "offsetSec": 103.8597,
       "durationSec": 0.7836,
       "durationMs": 784
     },
     "Chin-ups in": {
-      "offsetSec": 104.7024,
-      "durationSec": 1.2343,
-      "durationMs": 1234
+      "offsetSec": 104.7233,
+      "durationSec": 1.1847,
+      "durationMs": 1185
     },
     "Copenhagen Adductor Side Plank on Bench": {
-      "offsetSec": 106.0166,
+      "offsetSec": 105.988,
       "durationSec": 2.4196,
       "durationMs": 2420
     },
     "Copenhagen Adductor Side Plank on Bench in": {
-      "offsetSec": 108.5162,
+      "offsetSec": 108.4876,
       "durationSec": 2.8945,
       "durationMs": 2895
     },
     "Crunches": {
-      "offsetSec": 111.4908,
+      "offsetSec": 111.4622,
       "durationSec": 0.8323,
       "durationMs": 832
     },
     "Crunches in": {
-      "offsetSec": 112.403,
+      "offsetSec": 112.3745,
       "durationSec": 1.1874,
       "durationMs": 1187
     },
     "Curls": {
-      "offsetSec": 113.6704,
+      "offsetSec": 113.6419,
       "durationSec": 0.5923,
       "durationMs": 592
     },
     "Curls in": {
-      "offsetSec": 114.3427,
-      "durationSec": 1.0893,
+      "offsetSec": 114.3142,
+      "durationSec": 1.0892,
       "durationMs": 1089
     },
     "Curls (Weights, TRX, or Bands)": {
-      "offsetSec": 115.512,
+      "offsetSec": 115.4834,
       "durationSec": 2.9887,
       "durationMs": 2989
     },
     "Curls (Weights, TRX, or Bands) in": {
-      "offsetSec": 118.5807,
+      "offsetSec": 118.5521,
       "durationSec": 3.3391,
       "durationMs": 3339
     },
     "Face-Pulls": {
-      "offsetSec": 121.9998,
-      "durationSec": 0.8785,
-      "durationMs": 879
+      "offsetSec": 121.9712,
+      "durationSec": 0.8798,
+      "durationMs": 880
     },
     "Face-Pulls in": {
-      "offsetSec": 122.9583,
+      "offsetSec": 122.931,
       "durationSec": 1.4064,
       "durationMs": 1406
     },
     "Feet-Elevated Bench Hamstring Bridge": {
-      "offsetSec": 124.4447,
+      "offsetSec": 124.4173,
       "durationSec": 2.0011,
       "durationMs": 2001
     },
     "Feet-Elevated Bench Hamstring Bridge in": {
-      "offsetSec": 126.5258,
+      "offsetSec": 126.4984,
       "durationSec": 2.4183,
       "durationMs": 2418
     },
     "Flat Barbell Bench Press": {
-      "offsetSec": 129.024,
-      "durationSec": 1.5443,
+      "offsetSec": 128.9967,
+      "durationSec": 1.5442,
       "durationMs": 1544
     },
     "Flat Barbell Bench Press in": {
-      "offsetSec": 130.6483,
+      "offsetSec": 130.621,
       "durationSec": 2.0037,
       "durationMs": 2004
     },
     "Frog Pump plus Butterflys": {
-      "offsetSec": 132.732,
+      "offsetSec": 132.7046,
       "durationSec": 1.7779,
       "durationMs": 1778
     },
     "Frog Pump plus Butterflys in": {
-      "offsetSec": 134.5899,
+      "offsetSec": 134.5625,
       "durationSec": 1.9721,
       "durationMs": 1972
     },
     "Hammer and Zottman Dumbbell Curls": {
-      "offsetSec": 136.642,
+      "offsetSec": 136.6147,
       "durationSec": 1.9467,
       "durationMs": 1947
     },
     "Hammer and Zottman Dumbbell Curls in": {
-      "offsetSec": 138.6687,
+      "offsetSec": 138.6414,
       "durationSec": 2.4001,
       "durationMs": 2400
     },
     "Hanging Leg or Knee Raises (Pull-Up Bar)": {
-      "offsetSec": 141.1489,
+      "offsetSec": 141.1215,
       "durationSec": 2.2835,
       "durationMs": 2284
     },
     "Hanging Leg or Knee Raises (Pull-Up Bar) in": {
-      "offsetSec": 143.5124,
+      "offsetSec": 143.485,
       "durationSec": 2.7512,
       "durationMs": 2751
     },
     "High-Band Tricep Pushdowns": {
-      "offsetSec": 146.3435,
-      "durationSec": 1.7038,
+      "offsetSec": 146.3162,
+      "durationSec": 1.7035,
       "durationMs": 1704
     },
     "High-Band Tricep Pushdowns in": {
-      "offsetSec": 148.1273,
+      "offsetSec": 148.0997,
       "durationSec": 2.0543,
       "durationMs": 2054
     },
     "Incline Barbell Bench Press": {
-      "offsetSec": 150.2617,
-      "durationSec": 1.6517,
-      "durationMs": 1652
+      "offsetSec": 150.234,
+      "durationSec": 1.6293,
+      "durationMs": 1629
     },
     "Incline Barbell Bench Press in": {
-      "offsetSec": 151.9933,
+      "offsetSec": 151.9433,
       "durationSec": 2.0914,
       "durationMs": 2091
     },
     "Incline Bench Dumbbell Curls": {
-      "offsetSec": 154.1647,
-      "durationSec": 1.6862,
-      "durationMs": 1686
+      "offsetSec": 154.1147,
+      "durationSec": 1.6849,
+      "durationMs": 1685
     },
     "Incline Bench Dumbbell Curls in": {
-      "offsetSec": 155.931,
+      "offsetSec": 155.8796,
       "durationSec": 2.1273,
       "durationMs": 2127
     },
     "Landmine 180s (Rotational Rainbows)": {
-      "offsetSec": 158.1382,
+      "offsetSec": 158.0869,
       "durationSec": 2.7591,
       "durationMs": 2759
     },
     "Landmine 180s (Rotational Rainbows) in": {
-      "offsetSec": 160.9774,
+      "offsetSec": 160.926,
       "durationSec": 3.2325,
       "durationMs": 3232
     },
     "Landmine Hack or Front Squat": {
-      "offsetSec": 164.2898,
+      "offsetSec": 164.2385,
       "durationSec": 1.9454,
       "durationMs": 1945
     },
     "Landmine Hack or Front Squat in": {
-      "offsetSec": 166.3152,
+      "offsetSec": 166.2638,
       "durationSec": 2.2138,
       "durationMs": 2214
     },
     "Landmine Lateral Lunge (Cossack Squat)": {
-      "offsetSec": 168.609,
+      "offsetSec": 168.5576,
       "durationSec": 2.3959,
       "durationMs": 2396
     },
     "Landmine Lateral Lunge (Cossack Squat) in": {
-      "offsetSec": 171.0848,
+      "offsetSec": 171.0335,
       "durationSec": 3.1371,
       "durationMs": 3137
     },
     "Landmine Single-Arm Shoulder Press": {
-      "offsetSec": 174.3019,
+      "offsetSec": 174.2505,
       "durationSec": 2.197,
       "durationMs": 2197
     },
     "Landmine Single-Arm Shoulder Press in": {
-      "offsetSec": 176.5789,
+      "offsetSec": 176.5275,
       "durationSec": 2.6686,
       "durationMs": 2669
     },
     "Landmine Single-Arm or Meadows Row": {
-      "offsetSec": 179.3275,
+      "offsetSec": 179.2761,
       "durationSec": 2.2993,
       "durationMs": 2299
     },
     "Landmine Single-Arm or Meadows Row in": {
-      "offsetSec": 181.7067,
+      "offsetSec": 181.6554,
       "durationSec": 2.8472,
       "durationMs": 2847
     },
     "Lateral Shoulder Raises": {
-      "offsetSec": 184.634,
+      "offsetSec": 184.5826,
       "durationSec": 1.5103,
       "durationMs": 1510
     },
     "Lateral Shoulder Raises in": {
-      "offsetSec": 186.2243,
+      "offsetSec": 186.1729,
       "durationSec": 1.9729,
       "durationMs": 1973
     },
     "Left calf, bent leg (soleus)": {
-      "offsetSec": 188.2772,
+      "offsetSec": 188.2258,
       "durationSec": 2.4705,
       "durationMs": 2471
     },
     "Left calf, bent leg (soleus) in": {
-      "offsetSec": 190.8278,
+      "offsetSec": 190.7764,
       "durationSec": 3.0315,
       "durationMs": 3032
     },
     "Left calf, straight leg (gastrox)": {
-      "offsetSec": 193.9392,
+      "offsetSec": 193.8879,
       "durationSec": 2.3943,
       "durationMs": 2394
     },
     "Left calf, straight leg (gastrox) in": {
-      "offsetSec": 196.4135,
+      "offsetSec": 196.3622,
       "durationSec": 3.1738,
       "durationMs": 3174
     },
     "Leg Lifts": {
-      "offsetSec": 199.6674,
+      "offsetSec": 199.616,
       "durationSec": 0.8472,
       "durationMs": 847
     },
     "Leg Lifts in": {
-      "offsetSec": 200.5945,
-      "durationSec": 1.0738,
-      "durationMs": 1074
+      "offsetSec": 200.5432,
+      "durationSec": 1.0748,
+      "durationMs": 1075
+    },
+    "Low Back": {
+      "offsetSec": 201.6979,
+      "durationSec": 0.7259,
+      "durationMs": 726
+    },
+    "Low Back in": {
+      "offsetSec": 202.5038,
+      "durationSec": 1.0353,
+      "durationMs": 1035
     },
     "Lunge Jumps": {
-      "offsetSec": 201.7483,
-      "durationSec": 1.0095,
-      "durationMs": 1009
+      "offsetSec": 203.6191,
+      "durationSec": 1.0105,
+      "durationMs": 1010
     },
     "Lunge Jumps in": {
-      "offsetSec": 202.8378,
-      "durationSec": 1.2361,
+      "offsetSec": 204.7096,
+      "durationSec": 1.2362,
       "durationMs": 1236
     },
     "Lunge twists with slam ball": {
-      "offsetSec": 204.1539,
+      "offsetSec": 206.0257,
       "durationSec": 1.7889,
       "durationMs": 1789
     },
     "Lunge twists with slam ball in": {
-      "offsetSec": 206.0228,
+      "offsetSec": 207.8946,
       "durationSec": 2.1678,
       "durationMs": 2168
     },
     "Lunge with one foot on bench": {
-      "offsetSec": 208.2706,
-      "durationSec": 1.6527,
-      "durationMs": 1653
+      "offsetSec": 210.1424,
+      "durationSec": 1.6511,
+      "durationMs": 1651
     },
     "Lunge with one foot on bench in": {
-      "offsetSec": 210.0033,
+      "offsetSec": 211.8735,
       "durationSec": 2.0535,
       "durationMs": 2054
     },
     "Lunges (Split-squats)": {
-      "offsetSec": 212.1368,
+      "offsetSec": 214.0071,
       "durationSec": 1.559,
       "durationMs": 1559
     },
     "Lunges (Split-squats) in": {
-      "offsetSec": 213.7758,
+      "offsetSec": 215.6461,
       "durationSec": 1.9734,
       "durationMs": 1973
     },
     "Lunges with one dumbbell up": {
-      "offsetSec": 215.8293,
+      "offsetSec": 217.6995,
       "durationSec": 1.794,
       "durationMs": 1794
     },
     "Lunges with one dumbbell up in": {
-      "offsetSec": 217.7032,
+      "offsetSec": 219.5735,
       "durationSec": 2.1208,
       "durationMs": 2121
     },
     "Mountain Climbers": {
-      "offsetSec": 219.904,
+      "offsetSec": 221.7742,
       "durationSec": 1.0767,
       "durationMs": 1077
     },
     "Mountain Climbers in": {
-      "offsetSec": 221.0607,
-      "durationSec": 1.4892,
-      "durationMs": 1489
+      "offsetSec": 222.931,
+      "durationSec": 1.4627,
+      "durationMs": 1463
+    },
+    "Next": {
+      "offsetSec": 224.4737,
+      "durationSec": 0.5036,
+      "durationMs": 504
+    },
+    "Next in": {
+      "offsetSec": 225.0573,
+      "durationSec": 0.9073,
+      "durationMs": 907
     },
     "Opposite arm and leg lifts": {
-      "offsetSec": 222.63,
+      "offsetSec": 226.0447,
       "durationSec": 1.933,
       "durationMs": 1933
     },
     "Opposite arm and leg lifts in": {
-      "offsetSec": 224.643,
+      "offsetSec": 228.0577,
       "durationSec": 2.0904,
       "durationMs": 2090
     },
     "Pilates Hundred": {
-      "offsetSec": 226.8134,
+      "offsetSec": 230.2281,
       "durationSec": 1.1038,
       "durationMs": 1104
     },
     "Pilates Hundred in": {
-      "offsetSec": 227.9972,
-      "durationSec": 1.5475,
-      "durationMs": 1547
+      "offsetSec": 231.4119,
+      "durationSec": 1.5748,
+      "durationMs": 1575
     },
     "Pilates Roll-Up to Teaser V-Sit": {
-      "offsetSec": 229.6247,
+      "offsetSec": 233.0668,
       "durationSec": 1.8646,
       "durationMs": 1865
     },
     "Pilates Roll-Up to Teaser V-Sit in": {
-      "offsetSec": 231.5693,
+      "offsetSec": 235.0113,
       "durationSec": 2.3559,
       "durationMs": 2356
     },
     "Pilates Single and Double Leg Stretch": {
-      "offsetSec": 234.0052,
+      "offsetSec": 237.4472,
       "durationSec": 2.4185,
       "durationMs": 2419
     },
     "Pilates Single and Double Leg Stretch in": {
-      "offsetSec": 236.5037,
+      "offsetSec": 239.9458,
       "durationSec": 2.9477,
       "durationMs": 2948
     },
     "Plank": {
-      "offsetSec": 239.5314,
+      "offsetSec": 242.9735,
       "durationSec": 0.5268,
       "durationMs": 527
     },
     "Plank in": {
-      "offsetSec": 240.1382,
+      "offsetSec": 243.5803,
       "durationSec": 0.8759,
       "durationMs": 876
     },
     "Plank Jacks": {
-      "offsetSec": 241.0941,
-      "durationSec": 0.9226,
+      "offsetSec": 244.5362,
+      "durationSec": 0.9234,
       "durationMs": 923
     },
     "Plank Jacks in": {
-      "offsetSec": 242.0967,
-      "durationSec": 1.3226,
+      "offsetSec": 245.5396,
+      "durationSec": 1.3228,
       "durationMs": 1323
     },
     "Pull-ups": {
-      "offsetSec": 243.4993,
+      "offsetSec": 246.9423,
       "durationSec": 0.6278,
       "durationMs": 628
     },
     "Pull-ups in": {
-      "offsetSec": 244.2071,
+      "offsetSec": 247.6502,
       "durationSec": 1.143,
       "durationMs": 1143
     },
     "Push-Ups": {
-      "offsetSec": 245.4301,
+      "offsetSec": 248.8731,
       "durationSec": 1.0083,
       "durationMs": 1008
     },
     "Push-Ups in": {
-      "offsetSec": 246.5184,
+      "offsetSec": 249.9614,
       "durationSec": 1.253,
       "durationMs": 1253
     },
     "Push-ups": {
-      "offsetSec": 247.8514,
+      "offsetSec": 251.2944,
       "durationSec": 0.7122,
       "durationMs": 712
     },
     "Push-ups in": {
-      "offsetSec": 248.6435,
+      "offsetSec": 252.0865,
       "durationSec": 1.185,
       "durationMs": 1185
     },
     "Pushups with shoulder tap": {
-      "offsetSec": 249.9085,
-      "durationSec": 1.4803,
-      "durationMs": 1480
+      "offsetSec": 253.3515,
+      "durationSec": 1.498,
+      "durationMs": 1498
     },
     "Pushups with shoulder tap in": {
-      "offsetSec": 251.4689,
+      "offsetSec": 254.9295,
       "durationSec": 2.0635,
       "durationMs": 2063
     },
     "Rest": {
-      "offsetSec": 253.6123,
+      "offsetSec": 257.073,
       "durationSec": 0.5707,
       "durationMs": 571
     },
     "Rest in": {
-      "offsetSec": 254.263,
+      "offsetSec": 257.7237,
       "durationSec": 0.865,
       "durationMs": 865
     },
     "Reverse Flys": {
-      "offsetSec": 255.208,
-      "durationSec": 1.1424,
-      "durationMs": 1142
+      "offsetSec": 258.6686,
+      "durationSec": 1.1427,
+      "durationMs": 1143
     },
     "Reverse Flys in": {
-      "offsetSec": 256.4304,
+      "offsetSec": 259.8914,
       "durationSec": 1.465,
       "durationMs": 1465
     },
     "Right calf, bent leg (soleus)": {
-      "offsetSec": 257.9754,
+      "offsetSec": 261.4364,
       "durationSec": 2.2557,
       "durationMs": 2256
     },
     "Right calf, bent leg (soleus) in": {
-      "offsetSec": 260.3111,
+      "offsetSec": 263.7721,
       "durationSec": 2.821,
       "durationMs": 2821
     },
     "Right calf, straight leg (gastrox)": {
-      "offsetSec": 263.2121,
+      "offsetSec": 266.6731,
       "durationSec": 2.2668,
       "durationMs": 2267
     },
     "Right calf, straight leg (gastrox) in": {
-      "offsetSec": 265.559,
+      "offsetSec": 269.02,
       "durationSec": 3.0046,
       "durationMs": 3005
     },
     "Round the worlds plank raises": {
-      "offsetSec": 268.6436,
+      "offsetSec": 272.1046,
       "durationSec": 1.981,
       "durationMs": 1981
     },
     "Round the worlds plank raises in": {
-      "offsetSec": 270.7046,
+      "offsetSec": 274.1656,
       "durationSec": 2.3031,
       "durationMs": 2303
     },
     "Rows": {
-      "offsetSec": 273.0878,
+      "offsetSec": 276.5487,
       "durationSec": 0.6619,
       "durationMs": 662
     },
     "Rows in": {
-      "offsetSec": 273.8296,
+      "offsetSec": 277.2906,
       "durationSec": 0.877,
       "durationMs": 877
     },
     "Russian twists with slam ball": {
-      "offsetSec": 274.7866,
+      "offsetSec": 278.2476,
       "durationSec": 1.8505,
       "durationMs": 1851
     },
     "Russian twists with slam ball in": {
-      "offsetSec": 276.7172,
+      "offsetSec": 280.1782,
       "durationSec": 2.163,
       "durationMs": 2163
     },
     "Seated Overhead Dumbbell Tricep Extension": {
-      "offsetSec": 278.9602,
+      "offsetSec": 282.4212,
       "durationSec": 2.5387,
       "durationMs": 2539
     },
     "Seated Overhead Dumbbell Tricep Extension in": {
-      "offsetSec": 281.5789,
+      "offsetSec": 285.0399,
       "durationSec": 2.9291,
       "durationMs": 2929
     },
     "Serratus Pushups": {
-      "offsetSec": 284.588,
+      "offsetSec": 288.049,
       "durationSec": 1.3622,
       "durationMs": 1362
     },
     "Serratus Pushups in": {
-      "offsetSec": 286.0301,
+      "offsetSec": 289.4912,
       "durationSec": 1.7542,
       "durationMs": 1754
     },
     "Shoulder Press": {
-      "offsetSec": 287.8643,
+      "offsetSec": 291.3254,
       "durationSec": 0.9472,
       "durationMs": 947
     },
     "Shoulder Press in": {
-      "offsetSec": 288.8915,
-      "durationSec": 1.4142,
+      "offsetSec": 292.3525,
+      "durationSec": 1.4143,
       "durationMs": 1414
     },
     "Side Plank (Hip Dip or Leg Lift)": {
-      "offsetSec": 290.3857,
+      "offsetSec": 293.8468,
       "durationSec": 2.475,
       "durationMs": 2475
     },
     "Side Plank (Hip Dip or Leg Lift) in": {
-      "offsetSec": 292.9407,
+      "offsetSec": 296.4018,
       "durationSec": 2.873,
       "durationMs": 2873
     },
     "Side plank with reach under": {
-      "offsetSec": 295.8937,
+      "offsetSec": 299.3548,
       "durationSec": 1.5752,
       "durationMs": 1575
     },
     "Side plank with reach under in": {
-      "offsetSec": 297.5489,
+      "offsetSec": 301.01,
       "durationSec": 1.9887,
       "durationMs": 1989
     },
     "Single Leg Deadlift": {
-      "offsetSec": 299.6175,
+      "offsetSec": 303.0787,
       "durationSec": 1.4461,
       "durationMs": 1446
     },
     "Single Leg Deadlift in": {
-      "offsetSec": 301.1436,
+      "offsetSec": 304.6048,
       "durationSec": 1.7037,
       "durationMs": 1704
     },
     "Single Leg TRX Squats (8 Forward plus 8 Reverse)": {
-      "offsetSec": 302.9273,
+      "offsetSec": 306.3885,
       "durationSec": 3.6336,
       "durationMs": 3634
     },
     "Single Leg TRX Squats (8 Forward plus 8 Reverse) in": {
-      "offsetSec": 306.641,
+      "offsetSec": 310.1021,
       "durationSec": 4.0762,
       "durationMs": 4076
     },
     "Single leg band glute bridge": {
-      "offsetSec": 310.7972,
-      "durationSec": 1.7154,
+      "offsetSec": 314.2583,
+      "durationSec": 1.7152,
       "durationMs": 1715
     },
     "Single leg band glute bridge in": {
-      "offsetSec": 312.5926,
+      "offsetSec": 316.0536,
       "durationSec": 2.0307,
       "durationMs": 2031
     },
     "Single leg leg-lifts on bench with weight": {
-      "offsetSec": 314.7033,
+      "offsetSec": 318.1643,
       "durationSec": 2.2811,
       "durationMs": 2281
     },
     "Single leg leg-lifts on bench with weight in": {
-      "offsetSec": 317.0644,
+      "offsetSec": 320.5254,
       "durationSec": 2.7666,
       "durationMs": 2767
     },
     "Skater Hops": {
-      "offsetSec": 319.911,
-      "durationSec": 0.9722,
+      "offsetSec": 323.372,
+      "durationSec": 0.972,
       "durationMs": 972
     },
     "Skater Hops in": {
-      "offsetSec": 320.9632,
+      "offsetSec": 324.424,
       "durationSec": 1.4117,
       "durationMs": 1412
     },
     "Skull Crushers": {
-      "offsetSec": 322.4549,
+      "offsetSec": 325.9157,
       "durationSec": 1.1459,
       "durationMs": 1146
     },
     "Skull Crushers in": {
-      "offsetSec": 323.6808,
+      "offsetSec": 327.1416,
       "durationSec": 1.4855,
-      "durationMs": 1486
+      "durationMs": 1485
     },
     "Slam Ball Slams": {
-      "offsetSec": 325.2463,
+      "offsetSec": 328.707,
       "durationSec": 1.3462,
       "durationMs": 1346
     },
     "Slam Ball Slams in": {
-      "offsetSec": 326.6725,
+      "offsetSec": 330.1332,
       "durationSec": 1.6235,
       "durationMs": 1624
     },
     "Squat Jumps": {
-      "offsetSec": 328.376,
+      "offsetSec": 331.8367,
       "durationSec": 1.0212,
       "durationMs": 1021
     },
     "Squat Jumps in": {
-      "offsetSec": 329.4772,
+      "offsetSec": 332.9379,
       "durationSec": 1.273,
       "durationMs": 1273
     },
     "Squats": {
-      "offsetSec": 330.8302,
+      "offsetSec": 334.2909,
       "durationSec": 0.7794,
       "durationMs": 779
     },
     "Squats in": {
-      "offsetSec": 331.6897,
+      "offsetSec": 335.1503,
       "durationSec": 1.0926,
       "durationMs": 1093
     },
     "Step-ups": {
-      "offsetSec": 332.8623,
+      "offsetSec": 336.3229,
       "durationSec": 0.7964,
       "durationMs": 796
     },
     "Step-ups in": {
-      "offsetSec": 333.7387,
-      "durationSec": 1.2492,
+      "offsetSec": 337.1993,
+      "durationSec": 1.2491,
       "durationMs": 1249
     },
     "Sumo-Squats": {
-      "offsetSec": 335.0678,
-      "durationSec": 1.0573,
-      "durationMs": 1057
+      "offsetSec": 338.5283,
+      "durationSec": 1.0577,
+      "durationMs": 1058
     },
     "Sumo-Squats in": {
-      "offsetSec": 336.2051,
-      "durationSec": 1.4453,
-      "durationMs": 1445
+      "offsetSec": 339.666,
+      "durationSec": 1.4458,
+      "durationMs": 1446
     },
     "Swings": {
-      "offsetSec": 337.7304,
-      "durationSec": 0.7716,
+      "offsetSec": 341.1918,
+      "durationSec": 0.7715,
       "durationMs": 772
     },
     "Swings in": {
-      "offsetSec": 338.582,
+      "offsetSec": 342.0433,
       "durationSec": 1.0331,
       "durationMs": 1033
     },
     "TRX Chest Press": {
-      "offsetSec": 339.6951,
-      "durationSec": 1.2525,
-      "durationMs": 1253
+      "offsetSec": 343.1565,
+      "durationSec": 1.2773,
+      "durationMs": 1277
     },
     "TRX Chest Press in": {
-      "offsetSec": 341.0276,
+      "offsetSec": 344.5138,
       "durationSec": 1.8015,
-      "durationMs": 1801
+      "durationMs": 1802
     },
     "TRX Crunches (Pike Optional)": {
-      "offsetSec": 342.9091,
+      "offsetSec": 346.3953,
       "durationSec": 1.9261,
       "durationMs": 1926
     },
     "TRX Crunches (Pike Optional) in": {
-      "offsetSec": 344.9152,
+      "offsetSec": 348.4015,
       "durationSec": 2.6603,
       "durationMs": 2660
     },
     "TRX Hamstring Curls": {
-      "offsetSec": 347.6555,
+      "offsetSec": 351.1418,
       "durationSec": 1.5276,
       "durationMs": 1528
     },
     "TRX Hamstring Curls in": {
-      "offsetSec": 349.2631,
+      "offsetSec": 352.7493,
       "durationSec": 2.0202,
       "durationMs": 2020
     },
     "TRX I-Y-Ts": {
-      "offsetSec": 351.3633,
+      "offsetSec": 354.8495,
       "durationSec": 1.548,
       "durationMs": 1548
     },
     "TRX I-Y-Ts in": {
-      "offsetSec": 352.9913,
+      "offsetSec": 356.4775,
       "durationSec": 2.3725,
       "durationMs": 2373
     },
     "TRX Triceps": {
-      "offsetSec": 355.4438,
+      "offsetSec": 358.93,
       "durationSec": 1.1981,
       "durationMs": 1198
     },
     "TRX Triceps in": {
-      "offsetSec": 356.7219,
+      "offsetSec": 360.2082,
       "durationSec": 1.6207,
       "durationMs": 1621
     },
     "TRX Wood Choppers": {
-      "offsetSec": 358.4226,
+      "offsetSec": 361.9088,
       "durationSec": 1.2479,
       "durationMs": 1248
     },
     "TRX Wood Choppers in": {
-      "offsetSec": 359.7505,
+      "offsetSec": 363.2367,
       "durationSec": 1.6313,
       "durationMs": 1631
     },
     "Tricep kick backs": {
-      "offsetSec": 361.4618,
+      "offsetSec": 364.9481,
       "durationSec": 1.2428,
       "durationMs": 1243
     },
     "Tricep kick backs in": {
-      "offsetSec": 362.7847,
-      "durationSec": 1.6867,
+      "offsetSec": 366.2709,
+      "durationSec": 1.6866,
       "durationMs": 1687
     },
     "Up Up down ups (Optional lateral taps)": {
-      "offsetSec": 364.5513,
+      "offsetSec": 368.0375,
       "durationSec": 3.3076,
       "durationMs": 3308
     },
     "Up Up down ups (Optional lateral taps) in": {
-      "offsetSec": 367.9389,
+      "offsetSec": 371.4251,
       "durationSec": 3.7295,
       "durationMs": 3730
     },
     "V ups with the Ball": {
-      "offsetSec": 371.7485,
+      "offsetSec": 375.2347,
       "durationSec": 1.1021,
       "durationMs": 1102
     },
     "V ups with the Ball in": {
-      "offsetSec": 372.9306,
+      "offsetSec": 376.4168,
       "durationSec": 1.5577,
       "durationMs": 1558
     },
     "Weighted or Banded Dead Bug": {
-      "offsetSec": 374.5683,
+      "offsetSec": 378.0545,
       "durationSec": 1.8007,
       "durationMs": 1801
     },
     "Weighted or Banded Dead Bug in": {
-      "offsetSec": 376.449,
+      "offsetSec": 379.9352,
       "durationSec": 2.1353,
       "durationMs": 2135
     },
     "Wide then Narrow Squats": {
-      "offsetSec": 378.6643,
+      "offsetSec": 382.1505,
       "durationSec": 1.4975,
       "durationMs": 1498
     },
     "Wide then Narrow Squats in": {
-      "offsetSec": 380.2418,
+      "offsetSec": 383.728,
       "durationSec": 1.7888,
       "durationMs": 1789
     },
     "Work": {
-      "offsetSec": 382.1105,
+      "offsetSec": 385.5967,
       "durationSec": 0.5665,
       "durationMs": 567
     },
     "Work in": {
-      "offsetSec": 382.7571,
+      "offsetSec": 386.2433,
       "durationSec": 0.9839,
       "durationMs": 984
     }

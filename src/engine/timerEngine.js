@@ -1849,16 +1849,29 @@ export function applySpeechPresenceGain(sampleNormalized, drive = 1.45) {
   return Math.tanh(x * drive) / Math.tanh(drive);
 }
 
+function findSpeechPcmCaseInsensitive(map, key) {
+  if (!key) return null;
+  if (map.has(key)) return map.get(key);
+  const lower = key.toLowerCase();
+  for (const [k, v] of map.entries()) {
+    if (String(k).toLowerCase() === lower) {
+      return v;
+    }
+  }
+  return null;
+}
+
 export function resolveSpeechPcmSamples(text, speechPcmMap, sampleRate = 24000) {
   if (!speechPcmMap || typeof speechPcmMap.get !== 'function') return null;
   const formatted = formatExerciseNameForSpeech(text);
-  if (speechPcmMap.has(formatted)) {
-    return speechPcmMap.get(formatted);
+  const direct = findSpeechPcmCaseInsensitive(speechPcmMap, formatted);
+  if (direct) {
+    return direct;
   }
-  if (formatted.endsWith(' in')) {
-    const baseName = formatted.slice(0, -3).trim();
-    const basePcm = speechPcmMap.get(baseName);
-    const inPcm = speechPcmMap.get('in');
+  if (/\s+in$/i.test(formatted)) {
+    const baseName = formatted.replace(/\s+in$/i, '').trim();
+    const basePcm = findSpeechPcmCaseInsensitive(speechPcmMap, baseName);
+    const inPcm = findSpeechPcmCaseInsensitive(speechPcmMap, 'in');
     if (basePcm && inPcm) {
       const gap = Math.round(sampleRate * 0.045);
       const combined = new Int16Array(basePcm.length + gap + inPcm.length);

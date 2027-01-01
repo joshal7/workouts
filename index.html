@@ -20,7 +20,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-180x180.png?v=35" />
   <link rel="apple-touch-icon" sizes="512x512" href="./apple-touch-icon.png?v=35" />
   <link rel="apple-touch-icon-precomposed" href="./apple-touch-icon.png?v=35" />
-  <link rel="stylesheet" href="./src/styles.css?v=36" />
+  <link rel="stylesheet" href="./src/styles.css?v=37" />
 </head>
 <body>
   <div class="app-shell">
@@ -395,12 +395,15 @@
           </a>
         </div>
 
-        <div class="easter-egg-row">
-          <button id="openCalfStretchTimerBtn" class="easter-egg-btn" type="button">
-            Calf Stretch Timer
-          </button>
+        <div class="settings-block settings-timer-card" id="settingsTimerCard">
+          <h3>Timer</h3>
+          <div class="easter-egg-row">
+            <button id="openCalfStretchTimerBtn" class="easter-egg-btn" type="button">
+              Calf Stretch Timer
+            </button>
+          </div>
+          <div id="savedTimersSettingsList" class="saved-timers-settings-list" aria-label="Saved Timers" hidden></div>
         </div>
-        <div id="savedTimersSettingsList" class="saved-timers-settings-list" aria-label="Saved Timers" hidden></div>
       </div>
     </div>
 
@@ -619,6 +622,6 @@
     <div id="toast" class="toast" hidden>Updated</div>
   </div>
 
-  <script type="module" src="./src/app.js?v=36"></script>
+  <script type="module" src="./src/app.js?v=37"></script>
 </body>
 </html>

@@ -1860,13 +1860,16 @@ test('Calf Stretch Timer builds 13 x 30s (6:30 = 390s, no 10s countdown) with 3 
   assert.ok(TIMER_COLORS['blue-green'], 'Missing blue-green in TIMER_COLORS');
   assert.ok(TIMER_COLORS['purple'], 'Missing purple in TIMER_COLORS');
 
-  // Verify button placement in index.html right below View All 91 Exercise Diagrams
+  // Verify button placement in index.html inside the "Timer" card right below View All 91 Exercise Diagrams
   const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
   const qaLinkPos = indexHtml.indexOf('View All 91 Exercise Diagrams');
+  const timerCardPos = indexHtml.indexOf('id="settingsTimerCard"');
   const calfBtnPos = indexHtml.indexOf('id="openCalfStretchTimerBtn"');
   const savedListPos = indexHtml.indexOf('id="savedTimersSettingsList"');
-  assert.ok(qaLinkPos > 0 && calfBtnPos > qaLinkPos, 'Calf Stretch Timer button must appear below View All 91 Exercise Diagrams in Settings');
-  assert.ok(savedListPos > calfBtnPos, 'Saved timers list must appear below Calf Stretch Timer button in Settings');
+  assert.ok(qaLinkPos > 0 && timerCardPos > qaLinkPos, 'Timer card must appear below View All 91 Exercise Diagrams in Settings');
+  assert.ok(calfBtnPos > timerCardPos, 'Calf Stretch Timer button must appear inside the Timer card');
+  assert.ok(savedListPos > calfBtnPos, 'Saved timers list must appear below Calf Stretch Timer button inside the Timer card');
+  assert.ok(indexHtml.includes('<h3>Timer</h3>'), 'Timer card must have a "Timer" heading');
   assert.ok(indexHtml.includes('Calf Stretch Timer'));
 });
 
@@ -2119,8 +2122,8 @@ test('Pre-rendered 24kHz neural speech-pack.json & speech-pack.m4a cover all 91 
   const pack = JSON.parse(fs.readFileSync(packJsonPath, 'utf8'));
   assert.equal(pack.sampleRate, 24000);
   assert.equal(pack.voice, 'en-US-AvaNeural');
-  for (const requiredKey of ['3', '2', '1', 'in', 'Rest', 'Rest in']) {
-    assert.ok(pack.clips[requiredKey]?.durationMs > 150, `Missing countdown/rest word "${requiredKey}" in speech-pack.json`);
+  for (const requiredKey of ['3', '2', '1', 'in', 'Rest', 'Rest in', 'Next', 'Next in']) {
+    assert.ok(pack.clips[requiredKey]?.durationMs > 150, `Missing countdown/rest/fallback word "${requiredKey}" in speech-pack.json`);
   }
 
   for (const ex of sheetData.exercises) {
@@ -2129,11 +2132,26 @@ test('Pre-rendered 24kHz neural speech-pack.json & speech-pack.m4a cover all 91 
     assert.ok(pack.clips[`${spoken} in`], `Missing intro clip "${spoken} in" for exercise "${ex.name}"`);
   }
 
-  for (const stretch of CALF_STRETCH_CYCLE) {
+  for (const stretch of [...CALF_STRETCH_CYCLE, LOW_BACK_STRETCH]) {
     const spoken = formatExerciseNameForSpeech(stretch.label);
     assert.ok(pack.clips[spoken], `Missing spoken clip for calf stretch "${spoken}"`);
     assert.ok(pack.clips[`${spoken} in`], `Missing intro clip "${spoken} in"`);
   }
+
+  // Case-insensitive lookup and zero Web Speech API calls in src/app.js
+  const samplePcm = new Int16Array([100, -100, 100]);
+  const inPcm = new Int16Array([50, -50]);
+  const mockMap = new Map([
+    ['Low Back', samplePcm],
+    ['Low Back in', samplePcm],
+    ['in', inPcm]
+  ]);
+  assert.ok(resolveSpeechPcmSamples('low back', mockMap), 'Expected case-insensitive match for "low back"');
+  assert.ok(resolveSpeechPcmSamples('LOW BACK IN', mockMap), 'Expected case-insensitive match for "LOW BACK IN"');
+  assert.equal(resolveSpeechPcmSamples('Unknown Custom Stretch', mockMap), null);
+
+  const appJs = fs.readFileSync(path.join(rootDir, 'src', 'app.js'), 'utf8');
+  assert.ok(!/speechSynthesis\s*\.\s*(speak|cancel|getVoices)/i.test(appJs), 'src/app.js must never call window.speechSynthesis APIs (breaks ambient AirPods mixing on iOS)');
 });
 
 test('buildRemainingAudioEvents & buildMasterTimelineWavBytes mix dings + spoken words into continuous Silent/Background PCM WAV', () => {
